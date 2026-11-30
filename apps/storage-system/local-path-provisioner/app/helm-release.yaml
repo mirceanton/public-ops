@@ -27,7 +27,7 @@ spec:
       reclaimPolicy: Delete
       volumeBindingMode: WaitForFirstConsumer
 
-    #? Talos UserVolumeConfig `local-path-provisioner` (talos/clusters/public/patches/m70q.yaml)
+    #? Talos UserVolumeConfig `local-path-provisioner` (talos/patches/m70q.yaml)
     nodePathMap:
       - node: DEFAULT_PATH_FOR_NON_LISTED_NODES
         paths:
