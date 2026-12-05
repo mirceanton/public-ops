@@ -146,7 +146,8 @@ spec:
             envFrom:
               - secretRef: { name: homelab-wrapped-r2 }
             resources:
-              requests: { cpu: 50m, memory: 256Mi }
+              #? A video render uses about 1.9 cores: an honest request keeps two from landing on one small node.
+              requests: { cpu: 1500m, memory: 768Mi }
               limits: { memory: 1536Mi }
             securityContext: *secctx
 
