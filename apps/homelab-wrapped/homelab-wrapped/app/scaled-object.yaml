@@ -1,0 +1,28 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/keda.sh/scaledobject_v1alpha1.json
+#? Scale workers on consumer-group lag (jobs queued but not yet picked up). Lag is the only
+#? redis-streams mode that can go to zero. In-flight jobs survive scale-down: workers finish
+#? the current job on SIGTERM, and anything abandoned is reclaimed with XAUTOCLAIM.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: homelab-wrapped-worker
+spec:
+  minReplicaCount: 0
+  maxReplicaCount: 4
+  pollingInterval: 5
+  cooldownPeriod: 300
+
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: homelab-wrapped-worker
+
+  triggers:
+    - type: redis-streams
+      metadata:
+        address: homelab-wrapped-dragonfly.homelab-wrapped.svc.cluster.local:6379
+        stream: wrapped:jobs
+        consumerGroup: workers
+        lagCount: "3"
+        activationLagCount: "0"

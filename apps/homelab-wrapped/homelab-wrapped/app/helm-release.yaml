@@ -1,0 +1,178 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+#? Homelab Wrapped: paste a public home-ops repo, get a Spotify-Wrapped-style year in review.
+#? web (static player) and api; api queues jobs on a Redis Stream in Dragonfly; workers
+#? (scaled 0..N by KEDA on stream lag) do a blobless clone from GitHub, crunch stats,
+#? and write the JSON back to Dragonfly.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: homelab-wrapped
+spec:
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: homelab-wrapped
+
+  values:
+    global: { createDefaultServiceAccount: false }
+
+    controllers:
+      web:
+        replicas: 1
+        strategy: RollingUpdate
+        pod:
+          securityContext:
+            runAsUser: 101 #? `nginx` user in nginx-unprivileged
+            runAsGroup: 101
+        containers:
+          app:
+            image:
+              repository: ghcr.io/mirceanton/home-lab-wrapped-2026/web
+              tag: main #! TODO pin to a release tag@digest once CI has published one
+            probes:
+              liveness: &web-probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: { path: /, port: &web-port 8080 }
+                  periodSeconds: 15
+              readiness: *web-probe
+            resources:
+              requests: { cpu: 5m, memory: 16Mi }
+              limits: { memory: 64Mi }
+            securityContext: &secctx
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              privileged: false
+              capabilities: { drop: ["ALL"] }
+              seccompProfile: { type: RuntimeDefault }
+
+      api:
+        replicas: 1
+        strategy: RollingUpdate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/mirceanton/home-lab-wrapped-2026/api
+              tag: main #! TODO pin to a release tag@digest once CI has published one
+            env:
+              REDIS_URL: redis://homelab-wrapped-dragonfly:6379/0
+              #? Set by Envoy from the downstream connection, not by the client.
+              CLIENT_IP_HEADER: x-envoy-external-address
+              RATE_LIMIT_PER_HOUR: "20"
+              MAX_QUEUE_DEPTH: "300"
+              MAX_REPO_KB: "1000000"
+            envFrom:
+              - secretRef: { name: homelab-wrapped-secret, optional: true }
+            probes:
+              liveness: &api-probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: { path: /healthz, port: &api-port 8000 }
+                  periodSeconds: 15
+                  timeoutSeconds: 5
+              readiness: *api-probe
+            resources:
+              requests: { cpu: 10m, memory: 96Mi }
+              limits: { memory: 256Mi }
+            securityContext: *secctx
+
+      worker:
+        #? Replica count is owned by KEDA (see scaled-object.yaml): 0 when idle, up to 4.
+        #? null so Helm upgrades never reset what the HPA chose.
+        #? One job at a time per worker; a job is ~2 s of clone + <1 s of git log.
+        replicas: null
+        strategy: RollingUpdate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          terminationGracePeriodSeconds: 120
+        containers:
+          app:
+            image:
+              repository: ghcr.io/mirceanton/home-lab-wrapped-2026/worker
+              tag: main #! TODO pin to a release tag@digest once CI has published one
+            env:
+              REDIS_URL: redis://homelab-wrapped-dragonfly:6379/0
+              SCRATCH_DIR: /scratch
+              CLONE_TIMEOUT_SECONDS: "180"
+              LLM_MODEL: qwen3.8-flash
+              LLM_DAILY_TOKEN_BUDGET: "1500000"
+            envFrom:
+              - secretRef: { name: homelab-wrapped-secret, optional: true }
+            resources:
+              requests: { cpu: 50m, memory: 128Mi }
+              limits: { memory: 768Mi }
+            securityContext: *secctx
+
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      imagePullSecrets:
+        - name: homelab-wrapped-ghcr
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: { type: RuntimeDefault }
+
+    service:
+      web:
+        controller: web
+        ports:
+          http: { port: *web-port }
+      api:
+        controller: api
+        ports:
+          http: { port: *api-port }
+
+    route:
+      app:
+        #? NOT exposed yet. Test with: kubectl -n homelab-wrapped port-forward svc/homelab-wrapped-web 8080
+        #? and svc/homelab-wrapped-api 8000. Flip to true (and drop the external-dns opt-out) at launch.
+        enabled: false
+        annotations:
+          #? Same as the other sites: no DNS until the cutover in cloud-terraform.
+          external-dns.kubernetes.io/controller: none
+        hostnames: ["wrapped.mirceanton.com"]
+        parentRefs:
+          - name: envoy-external
+            namespace: network-system
+            sectionName: https
+        rules:
+          - matches:
+              - path: { type: PathPrefix, value: /api/ }
+            backendRefs:
+              - { identifier: api, port: *api-port }
+          - matches:
+              - path: { type: PathPrefix, value: / }
+            backendRefs:
+              - { identifier: web, port: *web-port }
+
+    persistence:
+      tmp:
+        type: emptyDir
+        sizeLimit: 64Mi
+        globalMounts:
+          - path: /tmp
+      scratch:
+        #? Bare blobless clones. The biggest home-ops repos tested are ~40 MB.
+        type: emptyDir
+        sizeLimit: 2Gi
+        advancedMounts:
+          worker:
+            app:
+              - path: /scratch
+      nginx-cache:
+        type: emptyDir
+        sizeLimit: 32Mi
+        advancedMounts:
+          web:
+            app:
+              - path: /var/cache/nginx
