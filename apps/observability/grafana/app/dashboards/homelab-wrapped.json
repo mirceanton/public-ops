@@ -2,7 +2,7 @@
   "uid": "homelab-wrapped",
   "title": "Homelab Wrapped",
   "schemaVersion": 41,
-  "version": 1,
+  "version": 2,
   "editable": true,
   "time": {
     "from": "now-24h",
@@ -33,6 +33,556 @@
   },
   "panels": [
     {
+      "id": 23,
+      "type": "row",
+      "title": "Year in numbers",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 14,
+      "type": "stat",
+      "title": "Generation time (year)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "max(wrapped_year_dist{year=\"$year\",metric=\"job_seconds\",stat=\"min\"})",
+          "legendFormat": "min",
+          "refId": "A",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "max(wrapped_year_dist{year=\"$year\",metric=\"job_seconds\",stat=\"sum\"}) / max(wrapped_year_dist{year=\"$year\",metric=\"job_seconds\",stat=\"count\"})",
+          "legendFormat": "avg",
+          "refId": "B",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "max(wrapped_year_dist{year=\"$year\",metric=\"job_seconds\",stat=\"max\"})",
+          "legendFormat": "max",
+          "refId": "C",
+          "instant": true
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 8,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      }
+    },
+    {
+      "id": 15,
+      "type": "stat",
+      "title": "Generation time p50 / p90 / p95 (range)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "histogram_quantile(0.5, sum by (le) (increase(wrapped_job_seconds_bucket[$__range])))",
+          "legendFormat": "p50",
+          "refId": "A",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "histogram_quantile(0.9, sum by (le) (increase(wrapped_job_seconds_bucket[$__range])))",
+          "legendFormat": "p90",
+          "refId": "B",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (increase(wrapped_job_seconds_bucket[$__range])))",
+          "legendFormat": "p95",
+          "refId": "C",
+          "instant": true
+        }
+      ],
+      "gridPos": {
+        "x": 8,
+        "y": 1,
+        "w": 8,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      }
+    },
+    {
+      "id": 16,
+      "type": "stat",
+      "title": "Art time (year)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "max(wrapped_year_dist{year=\"$year\",metric=\"art_seconds\",stat=\"min\"})",
+          "legendFormat": "min",
+          "refId": "A",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "max(wrapped_year_dist{year=\"$year\",metric=\"art_seconds\",stat=\"sum\"}) / max(wrapped_year_dist{year=\"$year\",metric=\"art_seconds\",stat=\"count\"})",
+          "legendFormat": "avg",
+          "refId": "B",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "max(wrapped_year_dist{year=\"$year\",metric=\"art_seconds\",stat=\"max\"})",
+          "legendFormat": "max",
+          "refId": "C",
+          "instant": true
+        }
+      ],
+      "gridPos": {
+        "x": 16,
+        "y": 1,
+        "w": 8,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      }
+    },
+    {
+      "id": 17,
+      "type": "stat",
+      "title": "Caption tokens per generation (year)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "max(wrapped_year_dist{year=\"$year\",metric=\"tokens_captions\",stat=\"min\"})",
+          "legendFormat": "min",
+          "refId": "A",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "max(wrapped_year_dist{year=\"$year\",metric=\"tokens_captions\",stat=\"sum\"}) / max(wrapped_year_dist{year=\"$year\",metric=\"tokens_captions\",stat=\"count\"})",
+          "legendFormat": "avg",
+          "refId": "B",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "max(wrapped_year_dist{year=\"$year\",metric=\"tokens_captions\",stat=\"max\"})",
+          "legendFormat": "max",
+          "refId": "C",
+          "instant": true
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 8,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      }
+    },
+    {
+      "id": 18,
+      "type": "stat",
+      "title": "Art tokens per generation (year)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "max(wrapped_year_dist{year=\"$year\",metric=\"tokens_art\",stat=\"min\"})",
+          "legendFormat": "min",
+          "refId": "A",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "max(wrapped_year_dist{year=\"$year\",metric=\"tokens_art\",stat=\"sum\"}) / max(wrapped_year_dist{year=\"$year\",metric=\"tokens_art\",stat=\"count\"})",
+          "legendFormat": "avg",
+          "refId": "B",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "max(wrapped_year_dist{year=\"$year\",metric=\"tokens_art\",stat=\"max\"})",
+          "legendFormat": "max",
+          "refId": "C",
+          "instant": true
+        }
+      ],
+      "gridPos": {
+        "x": 8,
+        "y": 6,
+        "w": 8,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      }
+    },
+    {
+      "id": 19,
+      "type": "stat",
+      "title": "Total tokens (year)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "max(wrapped_year_total{year=\"$year\",counter=\"llm_tokens_captions\"})",
+          "legendFormat": "captions",
+          "refId": "A",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "max(wrapped_year_total{year=\"$year\",counter=\"llm_tokens_art\"})",
+          "legendFormat": "art",
+          "refId": "B",
+          "instant": true
+        }
+      ],
+      "gridPos": {
+        "x": 16,
+        "y": 6,
+        "w": 8,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      }
+    },
+    {
+      "id": 20,
+      "type": "stat",
+      "title": "Queue depth at submit (year)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "max(wrapped_year_dist{year=\"$year\",metric=\"queue_depth\",stat=\"sum\"}) / max(wrapped_year_dist{year=\"$year\",metric=\"queue_depth\",stat=\"count\"})",
+          "legendFormat": "avg",
+          "refId": "A",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "max(wrapped_year_dist{year=\"$year\",metric=\"queue_depth\",stat=\"max\"})",
+          "legendFormat": "max",
+          "refId": "B",
+          "instant": true
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 8,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      }
+    },
+    {
+      "id": 21,
+      "type": "stat",
+      "title": "Queue wait (year)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "max(wrapped_year_dist{year=\"$year\",metric=\"queue_wait_seconds\",stat=\"min\"})",
+          "legendFormat": "min",
+          "refId": "A",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "max(wrapped_year_dist{year=\"$year\",metric=\"queue_wait_seconds\",stat=\"sum\"}) / max(wrapped_year_dist{year=\"$year\",metric=\"queue_wait_seconds\",stat=\"count\"})",
+          "legendFormat": "avg",
+          "refId": "B",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "max(wrapped_year_dist{year=\"$year\",metric=\"queue_wait_seconds\",stat=\"max\"})",
+          "legendFormat": "max",
+          "refId": "C",
+          "instant": true
+        }
+      ],
+      "gridPos": {
+        "x": 8,
+        "y": 11,
+        "w": 8,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      }
+    },
+    {
+      "id": 22,
+      "type": "stat",
+      "title": "Queue wait p90 / p95 (range)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "histogram_quantile(0.9, sum by (le) (increase(wrapped_queue_wait_seconds_bucket[$__range])))",
+          "legendFormat": "p90",
+          "refId": "A",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (increase(wrapped_queue_wait_seconds_bucket[$__range])))",
+          "legendFormat": "p95",
+          "refId": "B",
+          "instant": true
+        }
+      ],
+      "gridPos": {
+        "x": 16,
+        "y": 11,
+        "w": 8,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      }
+    },
+    {
+      "id": 24,
+      "type": "row",
+      "title": "Live",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
       "id": 1,
       "type": "stat",
       "title": "Wrappeds generated",
@@ -53,7 +603,7 @@
       ],
       "gridPos": {
         "x": 0,
-        "y": 0,
+        "y": 17,
         "w": 6,
         "h": 5
       },
@@ -90,7 +640,7 @@
       ],
       "gridPos": {
         "x": 6,
-        "y": 0,
+        "y": 17,
         "w": 6,
         "h": 5
       },
@@ -127,7 +677,7 @@
       ],
       "gridPos": {
         "x": 12,
-        "y": 0,
+        "y": 17,
         "w": 4,
         "h": 5
       },
@@ -164,7 +714,7 @@
       ],
       "gridPos": {
         "x": 16,
-        "y": 0,
+        "y": 17,
         "w": 4,
         "h": 5
       },
@@ -210,7 +760,7 @@
       ],
       "gridPos": {
         "x": 20,
-        "y": 0,
+        "y": 17,
         "w": 4,
         "h": 5
       },
@@ -247,7 +797,7 @@
       ],
       "gridPos": {
         "x": 0,
-        "y": 5,
+        "y": 22,
         "w": 12,
         "h": 8
       },
@@ -280,7 +830,7 @@
       ],
       "gridPos": {
         "x": 12,
-        "y": 5,
+        "y": 22,
         "w": 12,
         "h": 8
       },
@@ -322,7 +872,7 @@
       ],
       "gridPos": {
         "x": 0,
-        "y": 13,
+        "y": 30,
         "w": 12,
         "h": 8
       },
@@ -355,7 +905,7 @@
       ],
       "gridPos": {
         "x": 12,
-        "y": 13,
+        "y": 30,
         "w": 12,
         "h": 8
       },
@@ -406,7 +956,7 @@
       ],
       "gridPos": {
         "x": 0,
-        "y": 21,
+        "y": 38,
         "w": 12,
         "h": 8
       },
@@ -437,7 +987,7 @@
       ],
       "gridPos": {
         "x": 12,
-        "y": 21,
+        "y": 38,
         "w": 12,
         "h": 8
       },
@@ -468,7 +1018,7 @@
       ],
       "gridPos": {
         "x": 0,
-        "y": 29,
+        "y": 46,
         "w": 12,
         "h": 8
       },
@@ -501,7 +1051,7 @@
       ],
       "gridPos": {
         "x": 12,
-        "y": 29,
+        "y": 46,
         "w": 12,
         "h": 8
       },
