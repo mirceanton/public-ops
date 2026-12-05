@@ -1202,7 +1202,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "sum(increase(wrapped_render_seconds_sum{kind=\"video\"}[1h])) / sum(increase(wrapped_render_frames_total[1h]))",
+          "expr": "sum(last_over_time(wrapped_render_seconds_sum{job=\"homelab-wrapped-renderer\",kind=\"video\"}[1h])) / sum(last_over_time(wrapped_render_frames_total{job=\"homelab-wrapped-renderer\"}[1h]))",
           "legendFormat": "seconds per frame",
           "refId": "A"
         }
@@ -1220,7 +1220,7 @@
         "overrides": []
       },
       "options": {},
-      "description": "Render seconds divided by frames captured: the renderer's speed, independent of how long each story is. 30 fps real time is 0.033 s."
+      "description": "Render seconds divided by frames captured: the renderer's speed, independent of how long each story is. 30 fps real time is 0.033 s. Uses each renderer pod's last value, not increase(): pods scale from 0, so their first scrape already holds the finished render."
     }
   ]
 }
