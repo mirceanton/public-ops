@@ -13,6 +13,10 @@ spec:
   chartRef:
     kind: OCIRepository
     name: homelab-wrapped
+  install:
+    remediation: { retries: -1 }
+  upgrade:
+    remediation: { retries: 3 }
 
   values:
     global: { createDefaultServiceAccount: false }
@@ -66,7 +70,7 @@ spec:
               MAX_QUEUE_DEPTH: "300"
               MAX_REPO_KB: "1000000"
             envFrom:
-              - secretRef: { name: homelab-wrapped-secret, optional: true }
+              - secretRef: { name: homelab-wrapped-github, optional: true }
             probes:
               liveness: &api-probe
                 enabled: true
