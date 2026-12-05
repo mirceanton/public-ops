@@ -34,6 +34,7 @@ spec:
             image:
               repository: ghcr.io/mirceanton/home-lab-wrapped-2026/web
               tag: main #! TODO pin to a release tag@digest once CI has published one
+              pullPolicy: Always # mutable :main tag; drop once pinned by digest
             probes:
               liveness: &web-probe
                 enabled: true
@@ -62,6 +63,7 @@ spec:
             image:
               repository: ghcr.io/mirceanton/home-lab-wrapped-2026/api
               tag: main #! TODO pin to a release tag@digest once CI has published one
+              pullPolicy: Always # mutable :main tag; drop once pinned by digest
             env:
               REDIS_URL: redis://homelab-wrapped-dragonfly:6379/0
               #? Set by Envoy from the downstream connection, not by the client.
@@ -100,6 +102,7 @@ spec:
             image:
               repository: ghcr.io/mirceanton/home-lab-wrapped-2026/worker
               tag: main #! TODO pin to a release tag@digest once CI has published one
+              pullPolicy: Always # mutable :main tag; drop once pinned by digest
             env:
               REDIS_URL: redis://homelab-wrapped-dragonfly:6379/0
               SCRATCH_DIR: /scratch
