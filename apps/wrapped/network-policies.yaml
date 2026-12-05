@@ -1,0 +1,165 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/networking.k8s.io/networkpolicy_v1.json
+#? Deny all ingress and egress for every pod in this namespace by default.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/cilium.io/ciliumnetworkpolicy_v2.json
+#? Every pod may resolve cluster DNS.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: allow-dns
+spec:
+  endpointSelector: {}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - { port: "53", protocol: UDP }
+            - { port: "53", protocol: TCP }
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/cilium.io/ciliumnetworkpolicy_v2.json
+#? Static player: reached only through the external Envoy gateway. Talks to nothing.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: homelab-wrapped-web
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: homelab-wrapped
+      app.kubernetes.io/controller: web
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: network-system
+            gateway.envoyproxy.io/owning-gateway-name: envoy-external
+      toPorts:
+        - ports:
+            - { port: "8080", protocol: TCP }
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/cilium.io/ciliumnetworkpolicy_v2.json
+#? API: reached only through the external Envoy gateway. Talks to the broker, the cache,
+#? and HTTPS on the internet (api.github.com repo lookups).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: homelab-wrapped-api
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: homelab-wrapped
+      app.kubernetes.io/controller: api
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: network-system
+            gateway.envoyproxy.io/owning-gateway-name: envoy-external
+      toPorts:
+        - ports:
+            - { port: "8000", protocol: TCP }
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/instance: homelab-wrapped
+            app.kubernetes.io/controller: rabbitmq
+      toPorts:
+        - ports:
+            - { port: "5672", protocol: TCP }
+    - toEndpoints:
+        - matchLabels:
+            app: homelab-wrapped-dragonfly
+      toPorts:
+        - ports:
+            - { port: "6379", protocol: TCP }
+    - toEntities: [world]
+      toPorts:
+        - ports:
+            - { port: "443", protocol: TCP }
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/cilium.io/ciliumnetworkpolicy_v2.json
+#? Workers: no ingress at all. Talk to the broker, the cache, and HTTPS on the internet
+#? (git clones from github.com, the LLM endpoint). No plain git:// or ssh.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: homelab-wrapped-worker
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: homelab-wrapped
+      app.kubernetes.io/controller: worker
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/instance: homelab-wrapped
+            app.kubernetes.io/controller: rabbitmq
+      toPorts:
+        - ports:
+            - { port: "5672", protocol: TCP }
+    - toEndpoints:
+        - matchLabels:
+            app: homelab-wrapped-dragonfly
+      toPorts:
+        - ports:
+            - { port: "6379", protocol: TCP }
+    - toEntities: [world]
+      toPorts:
+        - ports:
+            - { port: "443", protocol: TCP }
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/cilium.io/ciliumnetworkpolicy_v2.json
+#? RabbitMQ: clients are the api (publish) and workers (consume). No egress.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: homelab-wrapped-rabbitmq
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: homelab-wrapped
+      app.kubernetes.io/controller: rabbitmq
+  ingress:
+    - fromEndpoints:
+        - matchExpressions:
+            - { key: app.kubernetes.io/instance, operator: In, values: [homelab-wrapped] }
+            - { key: app.kubernetes.io/controller, operator: In, values: [api, worker] }
+      toPorts:
+        - ports:
+            - { port: "5672", protocol: TCP }
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/cilium.io/ciliumnetworkpolicy_v2.json
+#? Dragonfly: clients from the api and workers, replication/config from the operator. No egress.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: homelab-wrapped-dragonfly
+spec:
+  endpointSelector:
+    matchLabels:
+      app: homelab-wrapped-dragonfly
+  ingress:
+    - fromEndpoints:
+        - matchExpressions:
+            - { key: app.kubernetes.io/instance, operator: In, values: [homelab-wrapped] }
+            - { key: app.kubernetes.io/controller, operator: In, values: [api, worker] }
+      toPorts:
+        - ports:
+            - { port: "6379", protocol: TCP }
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: database-system
+            app.kubernetes.io/name: dragonfly-operator
+      toPorts:
+        - ports:
+            - { port: "6379", protocol: TCP }
+            - { port: "9999", protocol: TCP }
