@@ -92,6 +92,13 @@ spec:
                   - names: ["homelab-wrapped-worker-metrics.homelab-wrapped.svc.cluster.local"]
                     type: A
                     port: 9000
+              #? The renderer scales 0..1 the same way.
+              - job_name: homelab-wrapped-renderer
+                scrape_interval: 15s
+                dns_sd_configs:
+                  - names: ["homelab-wrapped-renderer-metrics.homelab-wrapped.svc.cluster.local"]
+                    type: A
+                    port: 9000
 
     persistence:
       config:

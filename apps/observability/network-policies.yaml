@@ -64,6 +64,14 @@ spec:
       toPorts:
         - ports:
             - { port: "9000", protocol: TCP }
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: homelab-wrapped
+            app.kubernetes.io/instance: homelab-wrapped
+            app.kubernetes.io/controller: renderer
+      toPorts:
+        - ports:
+            - { port: "9000", protocol: TCP }
 ---
 # yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/cilium.io/ciliumnetworkpolicy_v2.json
 #? Grafana: no ingress (kubectl port-forward only, which never crosses the network), queries

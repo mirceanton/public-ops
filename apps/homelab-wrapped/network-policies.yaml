@@ -163,8 +163,8 @@ spec:
             - { port: "9999", protocol: TCP }
 ---
 # yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/cilium.io/ciliumnetworkpolicy_v2.json
-#? Renderer: reached through the external Envoy gateway (/s/). Reads cached results from Dragonfly,
-#? loads the player from web, and GSAP from cdnjs over HTTPS for the animated video.
+#? Renderer: a queue consumer, so the only ingress is metrics scraping. Takes jobs and cached results
+#? from Dragonfly, loads the player from web, GSAP from cdnjs, and uploads to R2, both over HTTPS.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -177,11 +177,12 @@ spec:
   ingress:
     - fromEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: network-system
-            gateway.envoyproxy.io/owning-gateway-name: envoy-external
+            k8s:io.kubernetes.pod.namespace: observability
+            app.kubernetes.io/instance: victoria-metrics
+            app.kubernetes.io/controller: victoria-metrics
       toPorts:
         - ports:
-            - { port: "8001", protocol: TCP }
+            - { port: "9000", protocol: TCP }
   egress:
     - toEndpoints:
         - matchLabels:

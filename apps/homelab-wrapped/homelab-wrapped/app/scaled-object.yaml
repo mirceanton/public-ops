@@ -26,3 +26,30 @@ spec:
         consumerGroup: workers
         lagCount: "3"
         activationLagCount: "0"
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/keda.sh/scaledobject_v1alpha1.json
+#? Renderer (headless Chromium + ffmpeg) on the render queue's lag. One job at a time per pod, and
+#? a video is ~1 min of most of this node's CPU, so cap it at 1 until the CPU upgrade.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: homelab-wrapped-renderer
+spec:
+  minReplicaCount: 0
+  maxReplicaCount: 1
+  pollingInterval: 5
+  cooldownPeriod: 300
+
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: homelab-wrapped-renderer
+
+  triggers:
+    - type: redis-streams
+      metadata:
+        address: homelab-wrapped-dragonfly.homelab-wrapped.svc.cluster.local:6379
+        stream: wrapped:renders
+        consumerGroup: renderers
+        lagCount: "1"
+        activationLagCount: "0"
