@@ -49,8 +49,8 @@ spec:
                   periodSeconds: 15
               readiness: *probe
             resources:
-              requests: { cpu: 10m, memory: 96Mi }
-              limits: { memory: 256Mi }
+              requests: { cpu: 10m, memory: 192Mi }
+              limits: { memory: 512Mi }
             securityContext:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
