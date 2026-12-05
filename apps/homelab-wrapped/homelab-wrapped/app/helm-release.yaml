@@ -3,7 +3,8 @@
 #? Homelab Wrapped: paste a public home-ops repo, get a Spotify-Wrapped-style year in review.
 #? web (static player) and api; api queues jobs on a Redis Stream in Dragonfly; workers
 #? (scaled 0..N by KEDA on stream lag) do a blobless clone from GitHub, crunch stats,
-#? and write the JSON back to Dragonfly.
+#? and write the JSON back to Dragonfly. The renderer (headless Chromium + ffmpeg) serves the
+#? /s/ share pages, card PNG previews and the story MP4, kept on a PVC.
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -33,7 +34,7 @@ spec:
           app:
             image:
               repository: ghcr.io/mirceanton/home-lab-wrapped-2026/web
-              tag: 0.3.1@sha256:ee04bb5b9145680b640c9c1a966165420042541640e5be177991a8c0dad82bed
+              tag: 0.5.0@sha256:16cdc63be24d19ad7f269d9b2c29c24351a432e4edc092ab9f8320cdbca08724
             probes:
               liveness: &web-probe
                 enabled: true
@@ -61,7 +62,7 @@ spec:
           app:
             image:
               repository: ghcr.io/mirceanton/home-lab-wrapped-2026/api
-              tag: 0.3.1@sha256:02117223e63b82ae3c471e6075fd96f7bb38bffa143d1f282b3ac45963f5d87a
+              tag: 0.5.0@sha256:6f036d6df9c8d2198ad69ac834325c4ca57b1cd25d94eaa35a50c3571ee3b717
             env:
               REDIS_URL: redis://homelab-wrapped-dragonfly:6379/0
               #? Set by Envoy from the downstream connection, not by the client.
@@ -99,7 +100,7 @@ spec:
           app:
             image:
               repository: ghcr.io/mirceanton/home-lab-wrapped-2026/worker
-              tag: 0.3.1@sha256:70568289a4af863f6d4d416ce4f2251c18339975620fafd33718bc1982730d0c
+              tag: 0.5.0@sha256:5576892978512707dca70b72415afcdf1c4cf4d686c9c4779bedd8aed81f17dd
             env:
               REDIS_URL: redis://homelab-wrapped-dragonfly:6379/0
               SCRATCH_DIR: /scratch
@@ -113,6 +114,44 @@ spec:
             resources:
               requests: { cpu: 50m, memory: 128Mi }
               limits: { memory: 768Mi }
+            securityContext: *secctx
+
+      renderer:
+        #? One replica: renders are cached on a RWO local-path volume.
+        replicas: 1
+        strategy: Recreate
+        containers:
+          app:
+            image:
+              repository: ghcr.io/mirceanton/home-lab-wrapped-2026/renderer
+              tag: 0.5.0@sha256:6d50818bb6f29693787cb5994ff43516fdd0b31b322e00bfadc30ad4f6d8e2e2
+            env:
+              REDIS_URL: redis://homelab-wrapped-dragonfly:6379/0
+              WEB_URL: http://homelab-wrapped-web:8080
+              PUBLIC_URL: https://wrapped.mirceanton.com
+              CLIENT_IP_HEADER: x-envoy-external-address
+              DATA_DIR: /data
+              HOME: /tmp #? Chromium writes its profile under $HOME
+              RENDER_CONCURRENCY: "1" #? one Chromium at a time on this small node
+            probes:
+              liveness: &renderer-probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: { path: /healthz, port: &renderer-port 8001 }
+                  periodSeconds: 15
+                  timeoutSeconds: 5
+              readiness: *renderer-probe
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: { path: /healthz, port: *renderer-port }
+                  periodSeconds: 5
+                  failureThreshold: 24
+            resources:
+              requests: { cpu: 50m, memory: 256Mi }
+              limits: { memory: 1536Mi }
             securityContext: *secctx
 
     defaultPodOptions:
@@ -137,6 +176,10 @@ spec:
         controller: api
         ports:
           http: { port: *api-port }
+      renderer:
+        controller: renderer
+        ports:
+          http: { port: *renderer-port }
       worker-metrics:
         #? Headless so VictoriaMetrics can find every worker pod by DNS (dns_sd) without RBAC.
         controller: worker
@@ -158,6 +201,10 @@ spec:
             namespace: network-system
             sectionName: https
         rules:
+          - matches:
+              - path: { type: PathPrefix, value: /s/ }
+            backendRefs:
+              - { identifier: renderer, port: *renderer-port }
           - matches:
               - path: { type: PathPrefix, value: /api/ }
             backendRefs:
@@ -181,6 +228,25 @@ spec:
           worker:
             app:
               - path: /scratch
+      renders:
+        #? Card PNGs, videos and result copies; nothing prunes it, so share links outlive the cache.
+        type: persistentVolumeClaim
+        storageClass: local-path
+        accessMode: ReadWriteOnce
+        size: 5Gi
+        advancedMounts:
+          renderer:
+            app:
+              - path: /data
+      shm:
+        #? Chromium needs more than the default 64Mi /dev/shm
+        type: emptyDir
+        medium: Memory
+        sizeLimit: 256Mi
+        advancedMounts:
+          renderer:
+            app:
+              - path: /dev/shm
       nginx-cache:
         type: emptyDir
         sizeLimit: 32Mi

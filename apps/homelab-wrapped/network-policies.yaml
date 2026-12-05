@@ -28,7 +28,7 @@ spec:
             - { port: "53", protocol: TCP }
 ---
 # yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/cilium.io/ciliumnetworkpolicy_v2.json
-#? Static player: reached only through the external Envoy gateway. Talks to nothing.
+#? Static player: reached through the external Envoy gateway and by the renderer. Talks to nothing.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -43,6 +43,13 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: network-system
             gateway.envoyproxy.io/owning-gateway-name: envoy-external
+      toPorts:
+        - ports:
+            - { port: "8080", protocol: TCP }
+    - fromEndpoints: #? the renderer's Chromium loads the player
+        - matchLabels:
+            app.kubernetes.io/instance: homelab-wrapped
+            app.kubernetes.io/controller: renderer
       toPorts:
         - ports:
             - { port: "8080", protocol: TCP }
@@ -121,7 +128,7 @@ spec:
             - { port: "443", protocol: TCP }
 ---
 # yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/cilium.io/ciliumnetworkpolicy_v2.json
-#? Dragonfly: clients from the api and workers, queue-lag polling from KEDA, replication/config
+#? Dragonfly: clients from the api, workers and renderer, queue-lag polling from KEDA, replication/config
 #? from the operator. No egress.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -135,7 +142,7 @@ spec:
     - fromEndpoints:
         - matchExpressions:
             - { key: app.kubernetes.io/instance, operator: In, values: [homelab-wrapped] }
-            - { key: app.kubernetes.io/controller, operator: In, values: [api, worker] }
+            - { key: app.kubernetes.io/controller, operator: In, values: [api, worker, renderer] }
       toPorts:
         - ports:
             - { port: "6379", protocol: TCP }
@@ -154,3 +161,42 @@ spec:
         - ports:
             - { port: "6379", protocol: TCP }
             - { port: "9999", protocol: TCP }
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/cilium.io/ciliumnetworkpolicy_v2.json
+#? Renderer: reached through the external Envoy gateway (/s/). Reads cached results from Dragonfly,
+#? loads the player from web, and GSAP from cdnjs over HTTPS for the animated video.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: homelab-wrapped-renderer
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: homelab-wrapped
+      app.kubernetes.io/controller: renderer
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: network-system
+            gateway.envoyproxy.io/owning-gateway-name: envoy-external
+      toPorts:
+        - ports:
+            - { port: "8001", protocol: TCP }
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            app: homelab-wrapped-dragonfly
+      toPorts:
+        - ports:
+            - { port: "6379", protocol: TCP }
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/instance: homelab-wrapped
+            app.kubernetes.io/controller: web
+      toPorts:
+        - ports:
+            - { port: "8080", protocol: TCP }
+    - toEntities: [world] #? FQDN policies need Cilium's DNS proxy, which this cluster doesn't use
+      toPorts:
+        - ports:
+            - { port: "443", protocol: TCP }
