@@ -109,6 +109,8 @@ spec:
               REDIS_URL: redis://homelab-wrapped-dragonfly:6379/0
               SCRATCH_DIR: /scratch
               CLONE_TIMEOUT_SECONDS: "180"
+              MEDIA_URL: *media-url #? queues the video and preview as soon as a Wrapped is done
+              MEDIA_VERSION: *media-version
               LLM_MODEL: qwen3.8-flash #? captions, persona, genre names
               LLM_ART_MODEL: qwen3.8-max #? persona emblem, generated after the Wrapped is ready
               LLM_DAILY_TOKEN_BUDGET: "1500000"
