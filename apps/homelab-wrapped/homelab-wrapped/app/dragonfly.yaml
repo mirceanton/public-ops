@@ -1,7 +1,9 @@
 ---
 # yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/dragonflydb.io/dragonfly_v1alpha1.json
-#? Results cache, job status and rate-limit counters. Everything has a TTL and can be
-#? recomputed from GitHub, so no snapshots / no PVC.
+#? Results cache, job status and rate-limit counters (all with TTLs, recomputable from GitHub),
+#? plus the durable yearly totals behind wrapped_year_total (wrapped:stats:<year>). Those must
+#? survive restarts until the end of the year, so Dragonfly snapshots hourly to a small PVC
+#? and loads the latest snapshot on start.
 apiVersion: dragonflydb.io/v1alpha1
 kind: Dragonfly
 metadata:
@@ -21,6 +23,17 @@ spec:
     - --maxmemory=$(MAX_MEMORY)Mi
     - --proactor_threads=1
     - --version_check=false
+    - --dbfilename=dump
+
+  snapshot:
+    cron: "0 * * * *"
+    dir: /dragonfly/snapshots
+    persistentVolumeClaimSpec:
+      accessModes: [ReadWriteOnce]
+      storageClassName: local-path
+      resources:
+        requests:
+          storage: 1Gi
 
   resources:
     requests:

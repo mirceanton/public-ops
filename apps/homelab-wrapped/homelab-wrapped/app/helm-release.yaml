@@ -104,8 +104,10 @@ spec:
               REDIS_URL: redis://homelab-wrapped-dragonfly:6379/0
               SCRATCH_DIR: /scratch
               CLONE_TIMEOUT_SECONDS: "180"
-              LLM_MODEL: qwen3.8-flash
+              LLM_MODEL: qwen3.8-flash #? captions, persona, genre names
+              LLM_ART_MODEL: qwen3.8-max #? persona emblem, generated after the Wrapped is ready
               LLM_DAILY_TOKEN_BUDGET: "1500000"
+              METRICS_PORT: "9000"
             envFrom:
               - secretRef: { name: homelab-wrapped-secret, optional: true }
             resources:
@@ -135,6 +137,12 @@ spec:
         controller: api
         ports:
           http: { port: *api-port }
+      worker-metrics:
+        #? Headless so VictoriaMetrics can find every worker pod by DNS (dns_sd) without RBAC.
+        controller: worker
+        clusterIP: None
+        ports:
+          metrics: { port: 9000 }
 
     route:
       app:

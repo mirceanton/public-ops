@@ -1,0 +1,87 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/networking.k8s.io/networkpolicy_v1.json
+#? Deny all ingress and egress for every pod in this namespace by default.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/cilium.io/ciliumnetworkpolicy_v2.json
+#? Every pod may resolve cluster DNS.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: allow-dns
+spec:
+  endpointSelector: {}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - { port: "53", protocol: UDP }
+            - { port: "53", protocol: TCP }
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/cilium.io/ciliumnetworkpolicy_v2.json
+#? VictoriaMetrics: queried only by Grafana. Scrapes the Homelab Wrapped api (:8000) and
+#? workers (:9000). No internet.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: victoria-metrics
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: victoria-metrics
+      app.kubernetes.io/controller: victoria-metrics
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/instance: grafana
+            app.kubernetes.io/controller: grafana
+      toPorts:
+        - ports:
+            - { port: "8428", protocol: TCP }
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: homelab-wrapped
+            app.kubernetes.io/instance: homelab-wrapped
+            app.kubernetes.io/controller: api
+      toPorts:
+        - ports:
+            - { port: "8000", protocol: TCP }
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: homelab-wrapped
+            app.kubernetes.io/instance: homelab-wrapped
+            app.kubernetes.io/controller: worker
+      toPorts:
+        - ports:
+            - { port: "9000", protocol: TCP }
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/cilium.io/ciliumnetworkpolicy_v2.json
+#? Grafana: no ingress (kubectl port-forward only, which never crosses the network), queries
+#? VictoriaMetrics, nothing else. Datasource and dashboards are provisioned from Git.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: grafana
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: grafana
+      app.kubernetes.io/controller: grafana
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/instance: victoria-metrics
+            app.kubernetes.io/controller: victoria-metrics
+      toPorts:
+        - ports:
+            - { port: "8428", protocol: TCP }

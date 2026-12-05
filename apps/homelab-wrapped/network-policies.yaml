@@ -48,8 +48,8 @@ spec:
             - { port: "8080", protocol: TCP }
 ---
 # yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/cilium.io/ciliumnetworkpolicy_v2.json
-#? API: reached only through the external Envoy gateway. Talks to Dragonfly (queue + cache)
-#? and HTTPS on the internet (api.github.com repo lookups).
+#? API: reached through the external Envoy gateway, and by VictoriaMetrics for /metrics.
+#? Talks to Dragonfly (queue + cache) and HTTPS on the internet (api.github.com repo lookups).
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -67,6 +67,14 @@ spec:
       toPorts:
         - ports:
             - { port: "8000", protocol: TCP }
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: observability
+            app.kubernetes.io/instance: victoria-metrics
+            app.kubernetes.io/controller: victoria-metrics
+      toPorts:
+        - ports:
+            - { port: "8000", protocol: TCP }
   egress:
     - toEndpoints:
         - matchLabels:
@@ -80,7 +88,7 @@ spec:
             - { port: "443", protocol: TCP }
 ---
 # yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/cilium.io/ciliumnetworkpolicy_v2.json
-#? Workers: no ingress at all. Talk to Dragonfly (queue + cache) and HTTPS on the internet
+#? Workers: only VictoriaMetrics scraping :9000/metrics gets in. Talk to Dragonfly (queue + cache) and HTTPS on the internet
 #? (git clones from github.com, the LLM endpoint). No plain git:// or ssh.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -91,6 +99,15 @@ spec:
     matchLabels:
       app.kubernetes.io/instance: homelab-wrapped
       app.kubernetes.io/controller: worker
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: observability
+            app.kubernetes.io/instance: victoria-metrics
+            app.kubernetes.io/controller: victoria-metrics
+      toPorts:
+        - ports:
+            - { port: "9000", protocol: TCP }
   egress:
     - toEndpoints:
         - matchLabels:
