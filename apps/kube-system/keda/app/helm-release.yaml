@@ -1,0 +1,40 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+#? Event-driven autoscaling. Today it only scales the Homelab Wrapped workers on queue depth.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: keda
+spec:
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: keda
+
+  install:
+    crds: CreateReplace
+  upgrade:
+    crds: CreateReplace
+
+  values:
+    enableServiceLinks: false
+    #? Single node: no point in HA, keep it small.
+    operator: { replicaCount: 1 }
+    metricsServer: { replicaCount: 1 }
+    webhooks: { enabled: true, replicaCount: 1 }
+
+    resources:
+      operator:
+        requests: { cpu: 10m, memory: 64Mi }
+        limits: { memory: 256Mi }
+      metricServer:
+        requests: { cpu: 10m, memory: 64Mi }
+        limits: { memory: 256Mi }
+      webhooks:
+        requests: { cpu: 5m, memory: 32Mi }
+        limits: { memory: 128Mi }
+
+    prometheus:
+      operator: { enabled: false }
+      metricServer: { enabled: false }
+      webhooks: { enabled: false }

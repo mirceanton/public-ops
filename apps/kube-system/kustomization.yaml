@@ -8,5 +8,6 @@ resources:
   - ./namespace.yaml
   - ./network-policies.yaml
   - ./cilium
+  - ./keda
   - ./metrics-server
   - ./reloader
