@@ -111,8 +111,8 @@ spec:
               CLONE_TIMEOUT_SECONDS: "180"
               MEDIA_URL: *media-url #? queues the video and preview as soon as a Wrapped is done
               MEDIA_VERSION: *media-version
-              LLM_MODEL: qwen3.8-flash #? captions, persona, genre names
-              LLM_ART_MODEL: qwen3.8-max #? persona emblem, generated after the Wrapped is ready
+              LLM_MODEL: qwen3.7-flash #? captions, persona, genre names
+              LLM_ART_MODEL: qwen4-35b-a3b #? persona emblem; matched 3.8-max in a side-by-side, 3x faster
               LLM_DAILY_TOKEN_BUDGET: "1500000"
               METRICS_PORT: "9000"
             envFrom:
