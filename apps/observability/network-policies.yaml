@@ -28,6 +28,7 @@ spec:
             - { port: "53", protocol: TCP }
 ---
 # VictoriaMetrics discovers targets through the API and scrapes Homelab Wrapped.
+# Its service exposes 8428 as an alias, but the operator listens on pod port 8429.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -44,7 +45,7 @@ spec:
             monitoring.internal/role: victoria-metrics
       toPorts:
         - ports:
-            - { port: "8428", protocol: TCP }
+            - { port: "8429", protocol: TCP }
   egress:
     - toEntities: [kube-apiserver]
     - toEndpoints:
@@ -52,7 +53,7 @@ spec:
             monitoring.internal/role: victoria-metrics
       toPorts:
         - ports:
-            - { port: "8428", protocol: TCP }
+            - { port: "8429", protocol: TCP }
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: homelab-wrapped
@@ -100,7 +101,7 @@ spec:
             monitoring.internal/role: victoria-metrics
       toPorts:
         - ports:
-            - { port: "8428", protocol: TCP }
+            - { port: "8429", protocol: TCP }
 ---
 # Operators watch Kubernetes; Grafana Operator also provisions its instance.
 apiVersion: cilium.io/v2
