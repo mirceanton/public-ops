@@ -7,6 +7,8 @@ namespace: observability
 resources:
   - ./namespace.yaml
   - ./network-policies.yaml
-  - ./monitoring-operators
+  - ./prometheus-operator-crds
+  - ./victoria-metrics-operator
+  - ./grafana-operator
   - ./victoria-metrics
   - ./grafana

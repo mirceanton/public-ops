@@ -5,17 +5,3 @@ kind: Kustomization
 resources:
   - ./grafana.yaml
   - ./datasource.yaml
-  - ./dashboard.yaml
-
-configMapGenerator:
-  - name: grafana-dashboards
-    files:
-      - ./dashboards/homelab-wrapped.json
-    options:
-      annotations:
-        kustomize.toolkit.fluxcd.io/substitute: disabled
-      labels:
-        app.kubernetes.io/managed-by: grafana-operator
-
-generatorOptions:
-  disableNameSuffixHash: true

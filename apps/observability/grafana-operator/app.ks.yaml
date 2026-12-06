@@ -9,7 +9,7 @@ spec:
   wait: true
   timeout: 10m
   targetNamespace: observability
-  path: ./apps/observability/monitoring-operators/grafana-operator
+  path: ./apps/observability/grafana-operator/app
   sourceRef:
     kind: GitRepository
     name: flux-system
