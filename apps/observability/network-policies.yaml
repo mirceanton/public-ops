@@ -27,9 +27,7 @@ spec:
             - { port: "53", protocol: UDP }
             - { port: "53", protocol: TCP }
 ---
-# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/cilium.io/ciliumnetworkpolicy_v2.json
-#? VictoriaMetrics: queried only by Grafana. Scrapes the Homelab Wrapped api (:8000) and
-#? workers (:9000). No internet.
+# VictoriaMetrics discovers targets through the API and scrapes Homelab Wrapped.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -37,17 +35,24 @@ metadata:
 spec:
   endpointSelector:
     matchLabels:
-      app.kubernetes.io/instance: victoria-metrics
-      app.kubernetes.io/controller: victoria-metrics
+      monitoring.internal/role: victoria-metrics
   ingress:
     - fromEndpoints:
         - matchLabels:
-            app.kubernetes.io/instance: grafana
-            app.kubernetes.io/controller: grafana
+            monitoring.internal/role: grafana
+        - matchLabels:
+            monitoring.internal/role: victoria-metrics
       toPorts:
         - ports:
             - { port: "8428", protocol: TCP }
   egress:
+    - toEntities: [kube-apiserver]
+    - toEndpoints:
+        - matchLabels:
+            monitoring.internal/role: victoria-metrics
+      toPorts:
+        - ports:
+            - { port: "8428", protocol: TCP }
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: homelab-wrapped
@@ -73,9 +78,7 @@ spec:
         - ports:
             - { port: "9000", protocol: TCP }
 ---
-# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/cilium.io/ciliumnetworkpolicy_v2.json
-#? Grafana: no ingress (kubectl port-forward only, which never crosses the network), queries
-#? VictoriaMetrics, nothing else. Datasource and dashboards are provisioned from Git.
+# Grafana is available through port-forward and to its operator for provisioning.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -83,13 +86,38 @@ metadata:
 spec:
   endpointSelector:
     matchLabels:
-      app.kubernetes.io/instance: grafana
-      app.kubernetes.io/controller: grafana
+      monitoring.internal/role: grafana
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: grafana-operator
+      toPorts:
+        - ports:
+            - { port: "3000", protocol: TCP }
   egress:
     - toEndpoints:
         - matchLabels:
-            app.kubernetes.io/instance: victoria-metrics
-            app.kubernetes.io/controller: victoria-metrics
+            monitoring.internal/role: victoria-metrics
       toPorts:
         - ports:
             - { port: "8428", protocol: TCP }
+---
+# Operators watch Kubernetes; Grafana Operator also provisions its instance.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: monitoring-operators
+spec:
+  endpointSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: [victoria-metrics-operator, grafana-operator]
+  egress:
+    - toEntities: [kube-apiserver]
+    - toEndpoints:
+        - matchLabels:
+            monitoring.internal/role: grafana
+      toPorts:
+        - ports:
+            - { port: "3000", protocol: TCP }

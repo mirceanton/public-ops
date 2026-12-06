@@ -21,5 +21,6 @@ spec:
     substitute: {}
 
   dependsOn:
+    - name: victoria-metrics-operator
     - name: local-path-provisioner
       namespace: storage-system

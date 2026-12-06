@@ -1,0 +1,23 @@
+---
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMSingle
+metadata:
+  name: victoria-metrics
+spec:
+  retentionPeriod: 2y
+  ingestOnlyMode: false
+  selectAllByDefault: true
+  scrapeInterval: 30s
+  podMetadata:
+    labels:
+      monitoring.internal/role: victoria-metrics
+  storage:
+    accessModes: [ReadWriteOnce]
+    storageClassName: local-path
+    resources:
+      requests: { storage: 4Gi }
+  extraArgs:
+    memory.allowedPercent: "60"
+  resources:
+    requests: { cpu: 10m, memory: 64Mi }
+    limits: { memory: 256Mi }

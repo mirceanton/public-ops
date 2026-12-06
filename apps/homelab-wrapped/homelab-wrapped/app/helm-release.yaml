@@ -174,13 +174,13 @@ spec:
         ports:
           http: { port: *api-port }
       renderer-metrics:
-        #? Headless, like worker-metrics: VictoriaMetrics finds the renderer pod (if any) by DNS.
+        #? Headless service exposes every renderer endpoint to the ServiceMonitor.
         controller: renderer
         clusterIP: None
         ports:
           metrics: { port: 9000 }
       worker-metrics:
-        #? Headless so VictoriaMetrics can find every worker pod by DNS (dns_sd) without RBAC.
+        #? Headless service exposes every worker endpoint to the ServiceMonitor.
         controller: worker
         clusterIP: None
         ports:

@@ -1,0 +1,22 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: victoria-metrics-operator
+spec:
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: victoria-metrics-operator
+  install:
+    remediation: { retries: -1 }
+    crds: CreateReplace
+  upgrade:
+    remediation: { retries: 3 }
+    crds: CreateReplace
+  values:
+    operator:
+      disable_prometheus_converter: false
+      enable_converter_ownership: true
+    admissionWebhooks:
+      enabled: false

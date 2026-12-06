@@ -1,0 +1,45 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: homelab-wrapped-api
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/service: homelab-wrapped-api
+  endpoints:
+    - port: http
+      interval: 30s
+      relabelings:
+        - targetLabel: job
+          replacement: homelab-wrapped-api
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: homelab-wrapped-worker
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/service: homelab-wrapped-worker-metrics
+  endpoints:
+    - port: metrics
+      interval: 15s
+      relabelings:
+        - targetLabel: job
+          replacement: homelab-wrapped-worker
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: homelab-wrapped-renderer
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/service: homelab-wrapped-renderer-metrics
+  endpoints:
+    - port: metrics
+      interval: 15s
+      relabelings:
+        - targetLabel: job
+          replacement: homelab-wrapped-renderer

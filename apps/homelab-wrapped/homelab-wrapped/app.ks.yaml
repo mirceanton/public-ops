@@ -21,6 +21,10 @@ spec:
     substitute: {}
 
   dependsOn:
+    - name: grafana-operator
+      namespace: observability
+    - name: prometheus-operator-crds
+      namespace: observability
     - name: keda
       namespace: kube-system
     - name: dragonfly-operator

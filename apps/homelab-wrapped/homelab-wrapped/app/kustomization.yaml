@@ -8,3 +8,18 @@ resources:
   - ./oci-repository.yaml
   - ./helm-release.yaml
   - ./scaled-object.yaml
+  - ./service-monitors.yaml
+  - ./grafana-dashboard.yaml
+
+configMapGenerator:
+  - name: homelab-wrapped-dashboard
+    files:
+      - ./dashboards/homelab-wrapped.json
+    options:
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled
+      labels:
+        app.kubernetes.io/managed-by: grafana-operator
+
+generatorOptions:
+  disableNameSuffixHash: true
