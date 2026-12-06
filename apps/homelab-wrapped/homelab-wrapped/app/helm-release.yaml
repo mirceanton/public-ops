@@ -35,7 +35,7 @@ spec:
           app:
             image:
               repository: ghcr.io/mirceanton/home-lab-wrapped-2026/web
-              tag: 0.8.0@sha256:d95c805d8f0bdc5fbf0af951f19a531311ab2af96bf79aaa0c5e64ce2a19f65a
+              tag: 0.9.0@sha256:b1d4da2922ed4af1729684eb3ea6fd6a14baf1559dec7d865cb3dd28737189b6
             probes:
               liveness: &web-probe
                 enabled: true
@@ -63,7 +63,7 @@ spec:
           app:
             image:
               repository: ghcr.io/mirceanton/home-lab-wrapped-2026/api
-              tag: 0.8.0@sha256:2094ec6084afbef251d37d5803787e5c7c608b8b99a3bf61533ab8b28375fa82
+              tag: 0.9.0@sha256:11b31d596bd327c7ba9763d589ea2d548e27ae9bd61a5b8bedb1a05ad3b392f8
             env:
               REDIS_URL: redis://homelab-wrapped-dragonfly:6379/0
               #? Set by Envoy from the downstream connection, not by the client.
@@ -73,7 +73,7 @@ spec:
               MAX_REPO_KB: "1000000"
               PUBLIC_URL: https://wrapped.mirceanton.com
               MEDIA_URL: &media-url https://wrapped-media.mirceanton.com
-              MEDIA_VERSION: &media-version "1" #? bump to re-render everything after a design change
+              MEDIA_VERSION: &media-version "2" #? bump to re-render everything after a design change
             envFrom:
               - secretRef: { name: homelab-wrapped-github, optional: true }
             probes:
@@ -104,7 +104,7 @@ spec:
           app:
             image:
               repository: ghcr.io/mirceanton/home-lab-wrapped-2026/worker
-              tag: 0.8.0@sha256:736836c3badeb1e1a259df517a6a6b66af9c227018d9044f0924877e25104d32
+              tag: 0.9.0@sha256:a654cb35fc8b1f24624970ebcead149749d5ed175a760e3c978b2d93d5057534
             env:
               REDIS_URL: redis://homelab-wrapped-dragonfly:6379/0
               SCRATCH_DIR: /scratch
@@ -134,7 +134,7 @@ spec:
           app:
             image:
               repository: ghcr.io/mirceanton/home-lab-wrapped-2026/renderer
-              tag: 0.8.0@sha256:6102be9bbe5ff152a6c7cbd2bd694b1b73d57d63e9f7e900fd69583c3e6978ad
+              tag: 0.9.0@sha256:d685a684bda50f77446a9b98ccccc1364950f1c4042204da9cea86bf8528553c
             env:
               REDIS_URL: redis://homelab-wrapped-dragonfly:6379/0
               WEB_URL: http://homelab-wrapped-web:8080
