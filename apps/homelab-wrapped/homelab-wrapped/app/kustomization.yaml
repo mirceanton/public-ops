@@ -8,3 +8,4 @@ resources:
   - ./oci-repository.yaml
   - ./helm-release.yaml
   - ./scaled-object.yaml
+  - ./service-monitors.yaml

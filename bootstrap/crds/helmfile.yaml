@@ -3,7 +3,7 @@
 
 #! This helmfile is for extracting and installing Custom Resource Definitions (CRDs) from Helm charts.
 #! It is not intended to be used with helmfile apply or helmfile sync.
-#! Use helmfile template -q | yq ea 'select(.kind == "CustomResourceDefinition")' - | kubectl apply --server-side --force-conflicts -f -
+#! Use ./apply.sh to render and install the CRDs with the ownership metadata required by Flux.
 
 helmDefaults:
   cleanupOnFail: true
@@ -18,3 +18,18 @@ releases:
     namespace: network-system
     chart: oci://docker.io/envoyproxy/gateway-helm
     version: 1.10.0
+
+  - name: prometheus-operator-crds
+    namespace: observability
+    chart: oci://ghcr.io/prometheus-community/charts/prometheus-operator-crds
+    version: 33.0.2
+
+  - name: victoria-metrics-operator
+    namespace: observability
+    chart: oci://ghcr.io/victoriametrics/helm-charts/victoria-metrics-operator
+    version: 0.69.0
+
+  - name: grafana-operator
+    namespace: observability
+    chart: oci://ghcr.io/grafana/helm-charts/grafana-operator
+    version: 5.26.0

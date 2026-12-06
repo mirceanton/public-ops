@@ -7,5 +7,6 @@ namespace: observability
 resources:
   - ./namespace.yaml
   - ./network-policies.yaml
+  - ./monitoring-operators
   - ./victoria-metrics
   - ./grafana
