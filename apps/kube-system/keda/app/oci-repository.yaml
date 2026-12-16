@@ -7,7 +7,7 @@ metadata:
 spec:
   url: oci://ghcr.io/home-operations/charts-mirror/keda
   interval: 15m
-  ref: { tag: 2.21.1 }
+  ref: { tag: 2.21.2 }
 
   layerSelector:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
