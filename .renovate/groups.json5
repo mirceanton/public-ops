@@ -59,6 +59,13 @@
       "groupName": "talos",
       "matchPackageNames": ["ghcr.io/siderolabs/installer", "/talosctl$/"],
       "minimumGroupSize": 2
+    },
+    {
+      "description": "Group Homelab Wrapped images (web, api, worker, renderer), which are released together under the same version, so they land as a single commit",
+      "groupName": "homelab-wrapped",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["/^ghcr\\.io/mirceanton/home-lab-wrapped-2026//"],
+      "minimumGroupSize": 4
     }
   ]
 }
