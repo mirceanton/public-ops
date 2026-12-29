@@ -9,8 +9,8 @@ spec:
     level:
       default: info
 
-  # Access logs to stdout: one line per request, including the address the
-  # connection actually came from (src=), the X-Forwarded-For envoy received and
+  # Access logs to stdout: one line per request, including the visitor's address
+  # (src=, see the ClientTrafficPolicy), the X-Forwarded-For envoy received and
   # the Host/User-Agent. Without this a request can only be attributed by
   # correlating application logs, which record the proxy address instead.
   telemetry:
