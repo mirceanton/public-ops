@@ -35,7 +35,7 @@ spec:
           app:
             image:
               repository: ghcr.io/mirceanton/home-lab-wrapped-2026/web
-              tag: 0.13.2@sha256:651d2f80b87558e2cb87d0b18937e31d8ad9f23f52de878b69129fbcd06778e7
+              tag: 0.13.3@sha256:3007311000815cb48a68b2e93634e40522b6e2feb305550a8389163597ec78e2
             probes:
               liveness: &web-probe
                 enabled: true
@@ -63,7 +63,7 @@ spec:
           app:
             image:
               repository: ghcr.io/mirceanton/home-lab-wrapped-2026/api
-              tag: 0.13.2@sha256:24c70b69028c4380f77bade479cbb81d97cbf8d00de2cb1a47734c6ad06a9f3d
+              tag: 0.13.3@sha256:4e95c819abcde3cac5c933c4af5dafe19a47b3d0c34efd873e903f3e509dc426
             env:
               REDIS_URL: redis://homelab-wrapped-dragonfly:6379/0
               #? Set by Cloudflare. Not x-envoy-external-address: Envoy doesn't set that one here, and
@@ -105,7 +105,7 @@ spec:
           app:
             image:
               repository: ghcr.io/mirceanton/home-lab-wrapped-2026/worker
-              tag: 0.13.2@sha256:0880e0dedf144d4d2da41cb126231e752f6087a86a5935ee15c38500ce514465
+              tag: 0.13.3@sha256:78782ef02099762660f76dd4b95cc2befc293057a08a919e4067711d82428dec
             env:
               REDIS_URL: redis://homelab-wrapped-dragonfly:6379/0
               SCRATCH_DIR: /scratch
@@ -135,7 +135,7 @@ spec:
           app:
             image:
               repository: ghcr.io/mirceanton/home-lab-wrapped-2026/renderer
-              tag: 0.13.2@sha256:4beefab3e4307ec8ddff578c0f4a689343b3898c0adb412fd381e5b476c2edf2
+              tag: 0.13.3@sha256:19d6d10bc76ca20050ddef67545effa593d524c8ef6c1cd633c670439a37a6f4
             env:
               REDIS_URL: redis://homelab-wrapped-dragonfly:6379/0
               WEB_URL: http://homelab-wrapped-web:8080
