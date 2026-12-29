@@ -44,7 +44,9 @@ spec:
               ALLOW_OPENAPI: "false"
               AUTH_USE_SECURE_COOKIES: "true"
               DISABLE_ANONYMOUS_TELEMETRY: "true"
-              CLIENT_IP_HEADER: x-forwarded-for
+              #? Tianji stores the whole header as the address, so it can't be X-Forwarded-For,
+              #? which is a list.
+              CLIENT_IP_HEADER: cf-connecting-ip
               REDIS_URL: redis://tianji-dragonfly:6379
               DATABASE_URL:
                 valueFrom:

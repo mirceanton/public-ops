@@ -66,8 +66,9 @@ spec:
               tag: 0.13.2@sha256:24c70b69028c4380f77bade479cbb81d97cbf8d00de2cb1a47734c6ad06a9f3d
             env:
               REDIS_URL: redis://homelab-wrapped-dragonfly:6379/0
-              #? Set by Envoy from the downstream connection, not by the client.
-              CLIENT_IP_HEADER: x-envoy-external-address
+              #? Set by Cloudflare. Not x-envoy-external-address: Envoy doesn't set that one here, and
+              #? passes on whatever the visitor sends, which would get around the rate limit.
+              CLIENT_IP_HEADER: cf-connecting-ip
               RATE_LIMIT_PER_HOUR: "20"
               MAX_QUEUE_DEPTH: "300"
               MAX_REPO_KB: "1000000"

@@ -10,11 +10,12 @@ spec:
     - group: gateway.networking.k8s.io
       kind: Gateway
 
-  # Trust X-Forwarded-For headers only from the internal pod network
+  # Visitors come in through Cloudflare, which always overwrites this header with their address.
+  # The router only forwards connections from Cloudflare, so nobody outside can set it themselves.
+  # Without the header (e.g. over the VPN), the address of the connection is used.
   clientIPDetection:
-    xForwardedFor:
-      trustedCIDRs:
-        - 10.244.0.0/24
+    customHeader:
+      name: CF-Connecting-IP
 
   # On malformed HTTP/2 messages, terminate only the affected stream
   # rather than closing the entire connection
