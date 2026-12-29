@@ -13,6 +13,10 @@ spec:
   values:
     fullnameOverride: external-dns-cloudflare
 
+    #? CF_API_TOKEN is only read at startup, and cloud-terraform replaces the token every 5 days
+    deploymentAnnotations:
+      reloader.stakater.com/auto: "true"
+
     logLevel: info
     logFormat: text
 
