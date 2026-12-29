@@ -35,6 +35,9 @@ spec:
     domainFilters: ["mirceanton.com"]
     excludeDomains: []
 
+    #? The router only lets Cloudflare in, so records that bypass its proxy wouldn't work
+    extraArgs: ["--cloudflare-proxied"]
+
     resources:
       requests:
         cpu: 20m

@@ -5,15 +5,15 @@ kind: Gateway
 metadata:
   name: envoy-external
   annotations:
-    #! TODO: point this at the public IP (or tunnel) before exposing anything to the internet.
-    #! Until then, external-dns would publish this private DMZ IP for any HTTPRoute on this gateway.
-    external-dns.kubernetes.io/target: &loadbalancerIP 172.16.30.15
+    #? Every published site becomes a CNAME to this record, which cloud-terraform manages. It follows
+    #? the home IP and is proxied by Cloudflare, so the IP itself is never published.
+    external-dns.kubernetes.io/target: origin.mirceanton.com
 spec:
   gatewayClassName: envoy-external
 
   infrastructure:
     annotations:
-      lbipam.cilium.io/ips: *loadbalancerIP
+      lbipam.cilium.io/ips: 172.16.30.15
 
   listeners:
     - name: http
