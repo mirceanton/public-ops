@@ -1,0 +1,130 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/fluxcd.controlplane.io/resourceset_v1.json
+#? One HelmRelease per open PR, at https://links-pr-<number>.internal.mirceanton.com (LAN and VPN only).
+#? Removed when the PR closes. CI in the site's repo links to the same hostname: keep them in sync.
+#? The values follow apps/mirceanton/links: keep them in sync.
+#! Only use id and sha here. A PR's title and branch are written by its author.
+apiVersion: fluxcd.controlplane.io/v1
+kind: ResourceSet
+metadata:
+  name: links
+spec:
+  inputsFrom:
+    - apiVersion: fluxcd.controlplane.io/v1
+      kind: ResourceSetInputProvider
+      name: links
+
+  #? The guard is for flate/Konflate: they render offline, without any PRs, and would fail on missing inputs.
+  #? The operator itself handles having no open PRs.
+  resourcesTemplate: |
+    <<- if inputs >>
+    apiVersion: helm.toolkit.fluxcd.io/v2
+    kind: HelmRelease
+    metadata:
+      name: links-pr-<< inputs.id >>
+      namespace: mirceanton-previews
+    spec:
+      interval: 30m
+      chartRef:
+        kind: OCIRepository
+        name: links
+
+      install:
+        remediation: { retries: -1 }
+      upgrade:
+        remediation: { retries: 3 }
+
+      values:
+        global: { createDefaultServiceAccount: false }
+
+        controllers:
+          site:
+            replicas: 1
+            strategy: RollingUpdate
+
+            containers:
+              app:
+                image:
+                  repository: ghcr.io/mirceanton/links.mirceanton.com
+                  tag: pr-<< inputs.id >>-<< inputs.sha >>
+
+                env:
+                  NGINX_ENTRYPOINT_QUIET_LOGS: "1"
+
+                probes:
+                  liveness: &probe
+                    enabled: true
+                    custom: true
+                    spec:
+                      httpGet:
+                        path: /
+                        port: &port 8080
+                      periodSeconds: 10
+                      timeoutSeconds: 2
+                      failureThreshold: 3
+                  readiness: *probe
+                  startup:
+                    enabled: true
+                    custom: true
+                    spec:
+                      httpGet:
+                        path: /
+                        port: *port
+                      periodSeconds: 2
+                      failureThreshold: 30
+
+                resources:
+                  requests:
+                    cpu: 10m
+                    memory: 16Mi
+                  limits:
+                    memory: 64Mi
+
+                securityContext:
+                  allowPrivilegeEscalation: false
+                  readOnlyRootFilesystem: true
+                  privileged: false
+                  capabilities: { drop: ["ALL"] }
+                  seccompProfile: { type: RuntimeDefault }
+
+        defaultPodOptions:
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 101 #? nginx-unprivileged image user
+            runAsGroup: 101
+            fsGroup: 101
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile: { type: RuntimeDefault }
+
+        service:
+          app:
+            controller: site
+            ports:
+              http:
+                port: *port
+
+        route:
+          app:
+            annotations:
+              #? The router's wildcard record for internal.mirceanton.com covers it
+              external-dns.kubernetes.io/controller: none
+            hostnames: ["links-pr-<< inputs.id >>.internal.mirceanton.com"]
+            parentRefs:
+              - name: envoy-internal
+                namespace: network-system
+                sectionName: https
+            rules:
+              - backendRefs:
+                  - { identifier: app, port: *port }
+
+        persistence:
+          #? nginx-unprivileged writes its pid file and temp/cache dirs under /tmp
+          tmp:
+            type: emptyDir
+            medium: Memory
+            sizeLimit: 16Mi
+            globalMounts:
+              - path: /tmp
+    <<- end >>
