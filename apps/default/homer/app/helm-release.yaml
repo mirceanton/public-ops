@@ -156,7 +156,7 @@ spec:
         annotations:
           #? Same as the Umami dashboard: a wildcard record on the router covers it, in mikrotik-terraform.
           external-dns.kubernetes.io/controller: none
-        hostnames: ["home.internal.mirceanton.com"]
+        hostnames: ["internal.mirceanton.com"]
         parentRefs:
           - name: envoy-internal
             namespace: network-system
