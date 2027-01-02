@@ -5,6 +5,7 @@ kind: Kustomization
 resources:
   - ./backend-traffic-policy.yaml
   - ./certificate.yaml
+  - ./client-traffic-policy.yaml
   - ./envoy-proxy.yaml
   - ./gateway-class.yaml
   - ./gateway.yaml

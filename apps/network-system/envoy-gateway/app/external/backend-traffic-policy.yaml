@@ -21,11 +21,11 @@ spec:
   # by intermediate network devices (firewalls, NAT, load balancers)
   tcpKeepalive: {}
 
-  # Disable request timeout (0s = unlimited) to support long-lived connections
-  # Required for WebSockets, SSE, and long-polling (e.g., Home Assistant frontend)
+  # Time for the whole response. No public app streams or uses WebSockets; one that does needs a longer
+  # timeout on its own route.
   timeout:
     http:
-      requestTimeout: 0s
+      requestTimeout: 60s
 
   # Per visitor, by the address from Cloudflare (see the ClientTrafficPolicy), and counted separately for
   # each route. Above a limit, Envoy answers 429 and the app never sees the request. The counters are in
