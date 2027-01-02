@@ -7,7 +7,7 @@ columns: "3"
 connectivityCheck: true
 
 #? Logos are bundled in files/logos: the pod has no internet access to fetch them. They come from
-#? homarr-labs/dashboard-icons, except mirceanton.png (the sites' own icon) and homelab-wrapped.svg (drawn for here).
+#? homarr-labs/dashboard-icons, except mirceanton.webp (the sites' own icon) and homelab-wrapped.svg (drawn for here).
 services:
   - name: "Public Sites"
     icon: "fas fa-globe"
@@ -16,13 +16,13 @@ services:
         subtitle: "mirceanton.com"
         url: "https://mirceanton.com"
         target: "_blank"
-        logo: "assets/logos/mirceanton.png"
+        logo: "assets/logos/mirceanton.webp"
 
       - name: "Links"
         subtitle: "links.mirceanton.com"
         url: "https://links.mirceanton.com"
         target: "_blank"
-        logo: "assets/logos/mirceanton.png"
+        logo: "assets/logos/mirceanton.webp"
 
   - name: "Admin"
     icon: "fas fa-server"
