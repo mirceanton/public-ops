@@ -4,7 +4,7 @@ kind: Kustomization
 
 resources:
   - ./external-secret.yaml
-  - ./postgres.yaml
-  - ./postgres-backup.yaml
+  - ./postgres.oci-repository.yaml
+  - ./postgres.helm-release.yaml
   - ./oci-repository.yaml
   - ./helm-release.yaml

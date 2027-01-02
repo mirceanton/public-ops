@@ -1,0 +1,52 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+#? CNPG writes the app credentials (incl. `uri`) to the `umami-postgres-app` Secret.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: umami-postgres
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: umami-postgres
+  driftDetection:
+    mode: enabled
+
+  values:
+    nameOverride: umami
+    image:
+      repository: ghcr.io/cloudnative-pg/postgresql
+      tag: 19.0-minimal-trixie
+
+    #? Only read when the cluster is created. Remove once the first backup has completed: from then on, a
+    #? new cluster should recover from the backups instead of starting empty.
+    bootstrap:
+      mode: initdb
+
+    storage:
+      storageClass: local-path
+      size: 5Gi
+    walStorage:
+      enabled: false #? would be on the same disk
+
+    monitoring:
+      enablePodMonitor: false #? the network policies don't let VictoriaMetrics in
+
+    backup:
+      bucket: public-ops-cnpg
+      endpointURL: "" #? from the 1Password item, as it contains the Cloudflare account ID
+      schedule: "0 0 4 * * *" #? daily; the first field is seconds
+      externalSecret:
+        #? cloud-terraform replaces the credentials every 30 days, and the old ones stop working right away.
+        refreshInterval: 5m
+        itemKey: CNPG Backups - R2
+        properties:
+          accessKey: access_key_id
+          secretKey: secret_access_key
+          endpoint: endpoint
+      sidecar:
+        env:
+          #? Newer AWS clients add checksums that not every S3-compatible store accepts.
+          - { name: AWS_REQUEST_CHECKSUM_CALCULATION, value: when_required }
+          - { name: AWS_RESPONSE_CHECKSUM_VALIDATION, value: when_required }
