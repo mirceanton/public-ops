@@ -19,11 +19,6 @@ spec:
       repository: ghcr.io/cloudnative-pg/postgresql
       tag: 19.0-minimal-trixie
 
-    #? Only read when the cluster is created. Remove once the first backup has completed: from then on, a
-    #? new cluster should recover from the backups instead of starting empty.
-    bootstrap:
-      mode: initdb
-
     storage:
       storageClass: local-path
       size: 5Gi
