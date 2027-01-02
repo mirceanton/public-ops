@@ -1,0 +1,67 @@
+---
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMAlertmanager
+metadata:
+  name: alertmanager
+spec:
+  replicaCount: 1
+  externalURL: https://alertmanager.internal.mirceanton.com
+  useStrictSecurity: true
+  podMetadata:
+    labels:
+      monitoring.internal/role: alertmanager
+  #? Mounted at /etc/vm/secrets/<name>, and read again for every notification.
+  secrets: [alertmanager-pushover]
+  #? Silences and what was already sent, so a restart doesn't notify about everything again.
+  storage:
+    volumeClaimTemplate:
+      spec:
+        accessModes: [ReadWriteOnce]
+        storageClassName: local-path
+        resources:
+          requests: { storage: 128Mi }
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { memory: 128Mi }
+  configRawYaml: |
+    route:
+      receiver: pushover
+      group_by: [alertname, namespace]
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 12h
+
+    inhibit_rules:
+      # One problem, one notification: the most specific alert about a pod wins.
+      - source_matchers: [alertname = "ContainerWaiting"]
+        target_matchers: [alertname =~ "PodNotReady|TargetDown"]
+        equal: [namespace, pod]
+      - source_matchers: [alertname = "PodNotReady"]
+        target_matchers: [alertname = "TargetDown"]
+        equal: [namespace, pod]
+      - source_matchers: [alertname =~ "ContainerWaiting|PodNotReady"]
+        target_matchers: [alertname = "WorkloadReplicasMissing"]
+        equal: [namespace]
+      - source_matchers: [alertname = "NodeDiskAlmostFull"]
+        target_matchers: [alertname = "NodeDiskFilling"]
+        equal: [mountpoint]
+      - source_matchers: [alertname = "CertificateExpiring"]
+        target_matchers: [alertname =~ "CertificateNotReady|CertificateRenewalOverdue"]
+        equal: [namespace, name]
+
+    receivers:
+      - name: pushover
+        pushover_configs:
+          - token_file: /etc/vm/secrets/alertmanager-pushover/token
+            user_key_file: /etc/vm/secrets/alertmanager-pushover/user_key
+            send_resolved: true
+            # High priority gets through quiet hours. The default is emergency, which repeats until acknowledged.
+            priority: '{{ if and (eq .Status "firing") (eq .CommonLabels.severity "critical") }}1{{ else }}0{{ end }}'
+            title: '[public] {{ if eq .Status "firing" }}{{ .CommonLabels.severity | toUpper }}{{ else }}RESOLVED{{ end }}: {{ .GroupLabels.alertname }}'
+            message: |-
+              {{ range .Alerts.Firing }}• {{ .Annotations.summary }}
+              {{ with .Annotations.description }}{{ . }}
+              {{ end }}{{ end }}{{ range .Alerts.Resolved }}✓ {{ .Annotations.summary }}
+              {{ end }}
+            url: https://alertmanager.internal.mirceanton.com
+            url_title: Alertmanager

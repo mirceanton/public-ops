@@ -1,0 +1,84 @@
+---
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: workloads
+spec:
+  groups:
+    - name: workloads
+      rules:
+        #? A crashing container runs for a moment between restarts, so look back a few minutes.
+        - alert: ContainerWaiting
+          expr: |-
+            max by (namespace, pod, container, reason) (
+              max_over_time(kube_pod_container_status_waiting_reason{reason=~"CrashLoopBackOff|ImagePullBackOff|ErrImagePull|InvalidImageName|CreateContainerConfigError|CreateContainerError"}[5m])
+            ) > 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.namespace }}/{{ $labels.pod }}: {{ $labels.reason }}"
+            description: "Container {{ $labels.container }} isn't starting."
+
+        - alert: ContainerOOMKilled
+          expr: |-
+            sum by (namespace, pod, container) (increase(kube_pod_container_status_restarts_total[15m])) > 0
+            and on (namespace, pod, container)
+            max by (namespace, pod, container) (kube_pod_container_status_last_terminated_reason{reason="OOMKilled"}) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.namespace }}/{{ $labels.pod }} ran out of memory"
+            description: "Container {{ $labels.container }} was killed at its memory limit and restarted."
+
+        #? Pods that can't be scheduled have no ready condition yet, hence the phase.
+        - alert: PodNotReady
+          expr: |-
+            (
+              max by (namespace, pod) (kube_pod_status_ready{condition="true"}) == 0
+              or
+              max by (namespace, pod) (kube_pod_status_phase{phase=~"Pending|Unknown"}) > 0
+            )
+            unless on (namespace, pod)
+            max by (namespace, pod) (kube_pod_status_phase{phase=~"Succeeded|Failed"}) > 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.namespace }}/{{ $labels.pod }} is not ready"
+            description: "It has been pending or failing its readiness probe for 15 minutes."
+
+        #? Catches workloads whose pods can't even be created. Alertmanager hides it when a pod alert explains it.
+        - alert: WorkloadReplicasMissing
+          expr: |-
+            label_replace(
+              max by (namespace, deployment) (kube_deployment_spec_replicas)
+                > max by (namespace, deployment) (kube_deployment_status_replicas_available),
+              "workload", "Deployment $1", "deployment", "(.*)"
+            )
+            or
+            label_replace(
+              max by (namespace, statefulset) (kube_statefulset_replicas)
+                > max by (namespace, statefulset) (kube_statefulset_status_replicas_ready),
+              "workload", "StatefulSet $1", "statefulset", "(.*)"
+            )
+            or
+            label_replace(
+              max by (namespace, daemonset) (kube_daemonset_status_desired_number_scheduled)
+                > max by (namespace, daemonset) (kube_daemonset_status_number_available),
+              "workload", "DaemonSet $1", "daemonset", "(.*)"
+            )
+          for: 20m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.namespace }}: {{ $labels.workload }} is missing replicas"
+            description: "Fewer pods are running than it asks for."
+
+        - alert: JobFailed
+          expr: 'max by (namespace, job_name) (kube_job_failed{condition="true"}) > 0'
+          labels:
+            severity: warning
+          annotations:
+            summary: "Job {{ $labels.namespace }}/{{ $labels.job_name }} failed"
+            description: "Alerts until the job is deleted."

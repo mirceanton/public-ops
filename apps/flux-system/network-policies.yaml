@@ -48,3 +48,22 @@ spec:
       toPorts:
         - ports:
             - { port: "443", protocol: TCP }
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/cilium.io/ciliumnetworkpolicy_v2.json
+#? The Flux operator's metrics, which include the state of every Flux resource, for VictoriaMetrics.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: flux-operator-metrics
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: flux-operator
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: observability
+            monitoring.internal/role: victoria-metrics
+      toPorts:
+        - ports:
+            - { port: "8080", protocol: TCP }

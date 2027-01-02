@@ -1,0 +1,185 @@
+---
+#? What VictoriaMetrics scrapes for the alert rules in ../../vmalert, besides Homelab Wrapped (next to the app) and the
+#? monitoring pods themselves (added by the operator). They are kept here so the apps don't depend on the monitoring CRDs.
+#? Each target also needs the port opened in the network policies of both namespaces.
+#? Only the metrics used by a rule are kept: VictoriaMetrics is small and keeps them for 2 years.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMPodScrape
+metadata:
+  name: kube-state-metrics
+spec:
+  namespaceSelector: { matchNames: [observability] }
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kube-state-metrics
+  podMetricsEndpoints:
+    - port: http
+      interval: 60s
+      honorLabels: true
+      relabelConfigs:
+        - { targetLabel: job, replacement: kube-state-metrics }
+        #? Without this, a restart of the exporter starts new series, and increase() would count old restarts as new ones.
+        - { targetLabel: instance, replacement: kube-state-metrics }
+---
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMPodScrape
+metadata:
+  name: node-exporter
+spec:
+  namespaceSelector: { matchNames: [observability] }
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: prometheus-node-exporter
+  podMetricsEndpoints:
+    - port: metrics
+      interval: 60s
+      relabelConfigs:
+        - { targetLabel: job, replacement: node-exporter }
+        - { sourceLabels: [__meta_kubernetes_pod_node_name], targetLabel: node }
+      metricRelabelConfigs:
+        - {
+            action: keep,
+            sourceLabels: [__name__],
+            regex: "node_(filesystem_(avail|size)_bytes|filesystem_readonly|memory_Mem(Available|Total)_bytes)"
+          }
+---
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMPodScrape
+metadata:
+  name: victoria-metrics-operator
+spec:
+  namespaceSelector: { matchNames: [observability] }
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: victoria-metrics-operator
+  podMetricsEndpoints:
+    - port: http
+      interval: 60s
+      relabelConfigs:
+        - { targetLabel: job, replacement: victoria-metrics-operator }
+      metricRelabelConfigs:
+        - { action: keep, sourceLabels: [__name__], regex: "operator_bad_objects_total" }
+---
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMPodScrape
+metadata:
+  name: flux-operator
+spec:
+  namespaceSelector: { matchNames: [flux-system] }
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: flux-operator
+  podMetricsEndpoints:
+    - port: http-metrics
+      interval: 60s
+      relabelConfigs:
+        - { targetLabel: job, replacement: flux-operator }
+      metricRelabelConfigs:
+        - { action: keep, sourceLabels: [__name__], regex: "flux_(instance|resource)_info" }
+---
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMPodScrape
+metadata:
+  name: cert-manager
+spec:
+  namespaceSelector: { matchNames: [network-system] }
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: cert-manager
+      app.kubernetes.io/component: controller
+  podMetricsEndpoints:
+    - port: http-metrics
+      interval: 60s
+      honorLabels: true
+      relabelConfigs:
+        - { targetLabel: job, replacement: cert-manager }
+      metricRelabelConfigs:
+        - {
+            action: keep,
+            sourceLabels: [__name__],
+            regex: "certmanager_certificate_(ready_status|(expiration|renewal)_timestamp_seconds)"
+          }
+---
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMPodScrape
+metadata:
+  name: envoy-proxy
+spec:
+  namespaceSelector: { matchNames: [network-system] }
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: envoy
+      app.kubernetes.io/component: proxy
+  podMetricsEndpoints:
+    - port: metrics
+      path: /stats/prometheus
+      interval: 60s
+      relabelConfigs:
+        - { targetLabel: job, replacement: envoy-proxy }
+        - {
+            sourceLabels: [__meta_kubernetes_pod_label_gateway_envoyproxy_io_owning_gateway_name],
+            targetLabel: gateway
+          }
+      metricRelabelConfigs:
+        - { action: keep, sourceLabels: [__name__], regex: "envoy_http_downstream_rq_xx" }
+---
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMPodScrape
+metadata:
+  name: external-secrets
+spec:
+  namespaceSelector: { matchNames: [security-system] }
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: external-secrets
+  podMetricsEndpoints:
+    - port: metrics
+      interval: 60s
+      honorLabels: true
+      relabelConfigs:
+        - { targetLabel: job, replacement: external-secrets }
+      metricRelabelConfigs:
+        - { action: keep, sourceLabels: [__name__], regex: "externalsecret_status_condition" }
+---
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMPodScrape
+metadata:
+  name: postgres
+spec:
+  namespaceSelector: { matchNames: [analytics] }
+  selector:
+    matchLabels:
+      cnpg.io/podRole: instance
+  podMetricsEndpoints:
+    - port: metrics
+      interval: 60s
+      relabelConfigs:
+        - { targetLabel: job, replacement: postgres }
+      metricRelabelConfigs:
+        - {
+            action: keep,
+            sourceLabels: [__name__],
+            regex: "cnpg_(collector_(up|pg_wal)|backends_total|pg_database_size_bytes|pg_settings_setting|pg_stat_archiver_last_(archived|failed)_time)|barman_cloud_cloudnative_pg_io_last_available_backup_timestamp"
+          }
+        - { action: drop, if: '{__name__="cnpg_pg_settings_setting",name!="max_connections"}' }
+---
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMPodScrape
+metadata:
+  name: dragonfly
+spec:
+  namespaceSelector: { matchNames: [homelab-wrapped] }
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: dragonfly
+  podMetricsEndpoints:
+    - port: admin
+      interval: 60s
+      relabelConfigs:
+        - { targetLabel: job, replacement: dragonfly }
+      metricRelabelConfigs:
+        - {
+            action: keep,
+            sourceLabels: [__name__],
+            regex: "dragonfly_(memory_(used|max)_bytes|(failed_)?backups_total)"
+          }

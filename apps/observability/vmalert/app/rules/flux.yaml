@@ -1,0 +1,22 @@
+---
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: flux
+spec:
+  groups:
+    - name: flux
+      rules:
+        #? The Flux operator refreshes these every 5 minutes. Resources that only wait for a dependency are left out.
+        - alert: FluxResourceNotReady
+          expr: |-
+            max by (kind, name, exported_namespace) (
+              {__name__=~"flux_(resource|instance)_info", ready!="True", suspended!="True", reason!="DependencyNotReady"}
+            )
+          for: 15m
+          labels:
+            severity: warning
+            namespace: "{{ $labels.exported_namespace }}"
+          annotations:
+            summary: "{{ $labels.kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} is not ready"
+            description: "What depends on it isn't updated either. See: flux get all -A --status-selector ready=false"

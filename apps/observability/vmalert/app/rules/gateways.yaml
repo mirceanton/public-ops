@@ -1,0 +1,23 @@
+---
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: gateways
+spec:
+  groups:
+    - name: gateways
+      rules:
+        #? The prefix leaves out Envoy's own stats and readiness listeners.
+        - alert: GatewayServerErrors
+          expr: |-
+            sum by (gateway) (increase(envoy_http_downstream_rq_xx{envoy_http_conn_manager_prefix=~"https?-.*", envoy_response_code_class="5"}[10m])) > 10
+            and
+            sum by (gateway) (increase(envoy_http_downstream_rq_xx{envoy_http_conn_manager_prefix=~"https?-.*", envoy_response_code_class="5"}[10m]))
+              / sum by (gateway) (increase(envoy_http_downstream_rq_xx{envoy_http_conn_manager_prefix=~"https?-.*"}[10m])) > 0.05
+          for: 5m
+          labels:
+            severity: warning
+            namespace: network-system
+          annotations:
+            summary: "{{ $labels.gateway }} is returning server errors"
+            description: "{{ $value | humanize }} requests got a 5xx in 10 minutes, over 5% of the traffic. The access log of the gateway's pod says which site."

@@ -30,8 +30,8 @@ spec:
 ---
 # yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/cilium.io/ciliumnetworkpolicy_v2.json
 #? External Envoy proxies: the only internet-facing pods. Ingress from outside the cluster on the
-#? listener ports; egress only to the Envoy Gateway controller (xDS) and backend apps.
-#? No API server, no internet. Add each new backend namespace to the egress list.
+#? listener ports, and VictoriaMetrics on the metrics port; egress only to the Envoy Gateway
+#? controller (xDS) and backend apps. No API server, no internet. Add each new backend namespace to the egress list.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -46,6 +46,13 @@ spec:
         - ports:
             - { port: "10080", protocol: TCP }
             - { port: "10443", protocol: TCP }
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: observability
+            monitoring.internal/role: victoria-metrics
+      toPorts:
+        - ports:
+            - { port: "19001", protocol: TCP }
   egress:
     - toEndpoints:
         - matchLabels:
@@ -82,6 +89,13 @@ spec:
             - { port: "10080", protocol: TCP }
             - { port: "10443", protocol: TCP }
             - { port: "10443", protocol: UDP }
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: observability
+            monitoring.internal/role: victoria-metrics
+      toPorts:
+        - ports:
+            - { port: "19001", protocol: TCP }
   egress:
     - toEndpoints:
         - matchLabels:
@@ -126,7 +140,7 @@ spec:
 ---
 # yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/cilium.io/ciliumnetworkpolicy_v2.json
 #? cert-manager controller: ACME (Let's Encrypt) and Cloudflare API over HTTPS,
-#? DNS-over-HTTPS to 1.1.1.1/1.0.0.1 for propagation checks.
+#? DNS-over-HTTPS to 1.1.1.1/1.0.0.1 for propagation checks. Scraped by VictoriaMetrics.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -136,6 +150,14 @@ spec:
     matchLabels:
       app.kubernetes.io/instance: cert-manager
       app.kubernetes.io/component: controller
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: observability
+            monitoring.internal/role: victoria-metrics
+      toPorts:
+        - ports:
+            - { port: "9402", protocol: TCP }
   egress:
     - toEntities: [kube-apiserver]
     - toEntities: [world]

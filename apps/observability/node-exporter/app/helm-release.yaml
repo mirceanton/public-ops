@@ -1,0 +1,28 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+#? Disk and memory of the node. Scraped through ../../victoria-metrics/app/pod-scrapes.yaml.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: node-exporter
+spec:
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: node-exporter
+  install:
+    remediation: { retries: -1 }
+  upgrade:
+    remediation: { retries: 3 }
+  values:
+    fullnameOverride: node-exporter
+    #? On the host network it would listen on the node's DMZ address, outside the network policies.
+    #? Only network metrics need that, and those aren't collected.
+    hostNetwork: false
+    extraArgs:
+      - --collector.disable-defaults
+      - --collector.filesystem
+      - --collector.meminfo
+    resources:
+      requests: { cpu: 5m, memory: 16Mi }
+      limits: { memory: 64Mi }

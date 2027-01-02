@@ -1,0 +1,107 @@
+---
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: monitoring
+spec:
+  groups:
+    - name: monitoring
+      rules:
+        - alert: TargetDown
+          expr: min by (job, namespace, pod) (up) == 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "VictoriaMetrics can't scrape {{ $labels.job }}"
+            description: "{{ $labels.namespace }}/{{ $labels.pod }} is down, or a network policy is in the way. Alerts about it don't work meanwhile."
+
+        #? A rule without data never fires. This one does when a target the other rules need disappears altogether.
+        - alert: TargetMissing
+          expr: |-
+            absent(up{job="cert-manager"})
+            or absent(up{job="dragonfly"})
+            or absent(up{job="external-secrets"})
+            or absent(up{job="flux-operator"})
+            or absent(up{job="homelab-wrapped-api"})
+            or absent(up{job="kube-state-metrics"})
+            or absent(up{job="node-exporter"})
+            or absent(up{job="postgres"})
+            or absent(up{job="victoria-metrics-operator"})
+            or absent(up{job="vmalert-vmalert"})
+            or absent(up{job="vmalertmanager-alertmanager"})
+            or absent(up{job="vmsingle-victoria-metrics"})
+            or absent(up{job="envoy-proxy", gateway="envoy-external"})
+            or absent(up{job="envoy-proxy", gateway="envoy-internal"})
+          for: 15m
+          labels:
+            severity: warning
+            namespace: observability
+          annotations:
+            summary: "{{ $labels.job }}{{ with $labels.gateway }} ({{ . }}){{ end }} is gone from monitoring"
+            description: "VictoriaMetrics finds no pod to scrape, so its alerts can't fire. Either it isn't running or its labels changed."
+
+        - alert: NodeDiskMetricsMissing
+          expr: |-
+            absent(node_filesystem_avail_bytes{mountpoint="/var"})
+            or absent(node_filesystem_avail_bytes{mountpoint="/var/lib/etcd"})
+          for: 15m
+          labels:
+            severity: warning
+            namespace: observability
+          annotations:
+            summary: "No disk metrics for {{ $labels.mountpoint }}"
+            description: "node-exporter doesn't report this filesystem, so the disk alerts can't fire."
+
+        - alert: AlertRuleFailing
+          expr: sum(increase(vmalert_execution_errors_total[10m])) > 0
+          for: 10m
+          labels:
+            severity: warning
+            namespace: observability
+          annotations:
+            summary: "vmalert can't evaluate its rules"
+            description: "{{ $value | humanize }} evaluations failed in 10 minutes. The vmalert log says which."
+
+        - alert: MonitoringConfigInvalid
+          expr: |-
+            label_replace(vm_promscrape_config_last_reload_successful == 0, "component", "VictoriaMetrics", "", "")
+            or label_replace(vmalert_config_last_reload_successful == 0, "component", "vmalert", "", "")
+            or label_replace(alertmanager_config_last_reload_successful == 0, "component", "Alertmanager", "", "")
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.component }} rejected its new config"
+            description: "It keeps running with the previous one."
+
+        - alert: MonitoringObjectsRejected
+          expr: sum by (crd, object_namespace) (increase(operator_bad_objects_total[30m])) > 0
+          labels:
+            severity: warning
+            namespace: "{{ $labels.object_namespace }}"
+          annotations:
+            summary: "The VictoriaMetrics operator rejected a {{ $labels.crd }}"
+            description: "It is in the {{ $labels.object_namespace }} namespace and isn't in use. Its status says why."
+
+        #? If Pushover itself is broken, this only shows in the Alertmanager UI, and arrives once it works again.
+        - alert: AlertsNotDelivered
+          expr: |-
+            sum by (integration) (increase(alertmanager_notifications_failed_total[10m])) > 0
+            or sum(increase(vmalert_alerts_send_errors_total[10m])) > 0
+          for: 5m
+          labels:
+            severity: critical
+            namespace: observability
+          annotations:
+            summary: "Alerts aren't being delivered"
+            description: "{{ with $labels.integration }}Alertmanager can't send to {{ . }}{{ else }}vmalert can't reach Alertmanager{{ end }}."
+
+        - alert: VictoriaMetricsReadOnly
+          expr: max by (namespace, pod) (vm_storage_is_read_only) > 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "VictoriaMetrics stopped storing metrics"
+            description: "Its disk is nearly full. Alerts stop working as well."

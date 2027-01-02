@@ -1,0 +1,45 @@
+---
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: certificates
+spec:
+  groups:
+    - name: certificates
+      rules:
+        - alert: CertificateNotReady
+          expr: 'max by (namespace, name) (certmanager_certificate_ready_status{condition!="True"}) > 0'
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Certificate {{ $labels.namespace }}/{{ $labels.name }} is not ready"
+            description: "cert-manager can't issue it."
+
+        #? Relative to the planned renewal, so it keeps working as Let's Encrypt shortens its certificates.
+        - alert: CertificateRenewalOverdue
+          expr: time() - max by (namespace, name) (certmanager_certificate_renewal_timestamp_seconds > 0) > 86400
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "Certificate {{ $labels.namespace }}/{{ $labels.name }} isn't renewing"
+            description: "Renewal should have happened {{ $value | humanizeDuration }} ago."
+
+        - alert: CertificateExpiring
+          expr: max by (namespace, name) (certmanager_certificate_expiration_timestamp_seconds > 0) - time() < 3 * 86400
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Certificate {{ $labels.namespace }}/{{ $labels.name }} is about to expire"
+            description: "{{ if gt $value 0.0 }}{{ $value | humanizeDuration }} left.{{ else }}It has expired.{{ end }}"
+
+        - alert: ExternalSecretNotSynced
+          expr: 'max by (namespace, name) (externalsecret_status_condition{condition="Ready", status="False"}) > 0'
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Secret {{ $labels.namespace }}/{{ $labels.name }} isn't syncing from 1Password"
+            description: "The Cloudflare tokens change every 5 days, so DNS and certificate renewal stop working soon after."

@@ -133,7 +133,7 @@ spec:
 ---
 # yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/cilium.io/ciliumnetworkpolicy_v2.json
 #? Dragonfly: clients from the api, workers and renderer, queue-lag polling from KEDA, replication/config
-#? from the operator. No egress.
+#? from the operator, metrics for VictoriaMetrics. No egress.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -164,6 +164,13 @@ spec:
       toPorts:
         - ports:
             - { port: "6379", protocol: TCP }
+            - { port: "9999", protocol: TCP }
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: observability
+            monitoring.internal/role: victoria-metrics
+      toPorts:
+        - ports:
             - { port: "9999", protocol: TCP }
 ---
 # yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/cilium.io/ciliumnetworkpolicy_v2.json

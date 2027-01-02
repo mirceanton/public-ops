@@ -12,3 +12,7 @@ resources:
   - ./grafana-operator
   - ./victoria-metrics
   - ./grafana
+  - ./kube-state-metrics
+  - ./node-exporter
+  - ./alertmanager
+  - ./vmalert

@@ -1,0 +1,70 @@
+---
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: storage
+spec:
+  groups:
+    - name: storage
+      rules:
+        #? /var holds the local-path volumes, container images and logs. Local-path doesn't enforce volume sizes, so any
+        #? one volume can fill it. Old images are only cleaned up at 85% used.
+        - alert: NodeDiskFilling
+          expr: 'min by (node, mountpoint) (node_filesystem_avail_bytes{mountpoint=~"/var|/var/lib/etcd"} / node_filesystem_size_bytes) < 0.2'
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.mountpoint }} is filling up"
+            description: "{{ $value | humanizePercentage }} is free. Kubernetes starts evicting pods at 15%."
+
+        - alert: NodeDiskAlmostFull
+          expr: 'min by (node, mountpoint) (node_filesystem_avail_bytes{mountpoint=~"/var|/var/lib/etcd"} / node_filesystem_size_bytes) < 0.1'
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.mountpoint }} is almost full"
+            description: "{{ $value | humanizePercentage }} is free."
+
+        - alert: NodeDiskReadOnly
+          expr: 'max by (node, mountpoint) (node_filesystem_readonly{mountpoint=~"/var|/var/lib/etcd"}) > 0'
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.mountpoint }} is read-only"
+            description: "Usually a failing disk or a damaged filesystem."
+
+        - alert: VictoriaMetricsVolumeFull
+          expr: |-
+            sum(vm_data_size_bytes{job="vmsingle-victoria-metrics"})
+            / scalar(max(kube_persistentvolumeclaim_resource_requests_storage_bytes{namespace="observability", persistentvolumeclaim="vmsingle-victoria-metrics"}))
+            > 0.9
+          for: 1h
+          labels:
+            severity: warning
+            namespace: observability
+          annotations:
+            summary: "VictoriaMetrics is outgrowing its volume"
+            description: "It uses {{ $value | humanizePercentage }} of the size it asked for. Nothing stops it there: it goes on to fill the node's disk."
+
+        #? CloudNativePG names the volume after the pod.
+        - alert: PostgresVolumeFull
+          expr: |-
+            (
+              sum by (namespace, pod) (cnpg_pg_database_size_bytes)
+              + sum by (namespace, pod) (cnpg_collector_pg_wal{value="size"})
+            )
+            / on (namespace, pod)
+            label_replace(
+              max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_resource_requests_storage_bytes),
+              "pod", "$1", "persistentvolumeclaim", "(.*)"
+            )
+            > 0.8
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "Postgres {{ $labels.pod }} is outgrowing its volume"
+            description: "It uses {{ $value | humanizePercentage }} of the size it asked for. Nothing stops it there: it goes on to fill the node's disk."
