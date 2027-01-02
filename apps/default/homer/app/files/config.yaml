@@ -1,0 +1,61 @@
+---
+title: "Public Cluster"
+subtitle: ""
+header: false
+footer: false
+columns: "3"
+connectivityCheck: true
+
+#? Icons are Font Awesome, which is bundled in the image: the pod has no internet access to fetch logos.
+services:
+  - name: "Public Sites"
+    icon: "fas fa-globe"
+    items:
+      - name: "Blog"
+        subtitle: "mirceanton.com"
+        url: "https://mirceanton.com"
+        target: "_blank"
+        icon: "fas fa-pen-nib"
+
+      - name: "Links"
+        subtitle: "links.mirceanton.com"
+        url: "https://links.mirceanton.com"
+        target: "_blank"
+        icon: "fas fa-link"
+
+  - name: "Admin"
+    icon: "fas fa-server"
+    items:
+      - name: "Umami"
+        subtitle: "Web Analytics"
+        url: "https://umami.internal.mirceanton.com"
+        target: "_blank"
+        icon: "fas fa-chart-simple"
+
+      - name: "Homelab Wrapped"
+        subtitle: "Internal Preview"
+        url: "https://wrapped.internal.mirceanton.com"
+        target: "_blank"
+        icon: "fas fa-gift"
+
+  - name: "Monitoring"
+    icon: "fas fa-chart-line"
+    items:
+      - name: "Grafana"
+        subtitle: "Dashboards"
+        url: "https://grafana.internal.mirceanton.com"
+        target: "_blank"
+        icon: "fas fa-gauge-high"
+
+      - name: "VictoriaMetrics"
+        subtitle: "Metrics"
+        url: "https://victoriametrics.internal.mirceanton.com"
+        target: "_blank"
+        icon: "fas fa-database"
+
+      #? Not deployed yet: the alerting setup comes in its own PR and serves it at this address.
+      - name: "Alertmanager"
+        subtitle: "Alerting"
+        url: "https://alertmanager.internal.mirceanton.com"
+        target: "_blank"
+        icon: "fas fa-bell"

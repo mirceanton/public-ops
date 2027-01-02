@@ -5,3 +5,4 @@ kind: Kustomization
 resources:
   - ./grafana.yaml
   - ./datasource.yaml
+  - ./http-route.yaml

@@ -24,3 +24,5 @@ spec:
     - name: victoria-metrics-operator
     - name: local-path-provisioner
       namespace: storage-system
+    - name: envoy-gateway
+      namespace: network-system

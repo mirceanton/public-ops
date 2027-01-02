@@ -24,3 +24,5 @@ spec:
     - name: grafana-operator
     - name: victoria-metrics
       namespace: observability
+    - name: envoy-gateway
+      namespace: network-system

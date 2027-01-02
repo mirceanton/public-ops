@@ -8,9 +8,11 @@ metadata:
 spec:
   version: 13.3.2
   config:
+    server: { root_url: https://grafana.internal.mirceanton.com }
     users: { home_page: /d/homelab-wrapped }
     auth: { disable_login_form: "true" }
-    auth.anonymous: { enabled: "true", org_role: Admin }
+    #? No login on the internal gateway, so visitors only get to look. Dashboards are managed in git.
+    auth.anonymous: { enabled: "true", org_role: Viewer }
     analytics:
       reporting_enabled: "false"
       check_for_updates: "false"

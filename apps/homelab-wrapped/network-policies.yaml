@@ -28,7 +28,7 @@ spec:
             - { port: "53", protocol: TCP }
 ---
 # yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/cilium.io/ciliumnetworkpolicy_v2.json
-#? Static player: reached through the external Envoy gateway and by the renderer. Talks to nothing.
+#? Static player: reached through the Envoy gateways and by the renderer. Talks to nothing.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -43,6 +43,9 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: network-system
             gateway.envoyproxy.io/owning-gateway-name: envoy-external
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: network-system
+            gateway.envoyproxy.io/owning-gateway-name: envoy-internal
       toPorts:
         - ports:
             - { port: "8080", protocol: TCP }
@@ -55,7 +58,7 @@ spec:
             - { port: "8080", protocol: TCP }
 ---
 # yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/cilium.io/ciliumnetworkpolicy_v2.json
-#? API: reached through the external Envoy gateway, and by VictoriaMetrics for /metrics.
+#? API: reached through the Envoy gateways, and by VictoriaMetrics for /metrics.
 #? Talks to Dragonfly (queue + cache) and HTTPS on the internet (api.github.com repo lookups).
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -71,6 +74,9 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: network-system
             gateway.envoyproxy.io/owning-gateway-name: envoy-external
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: network-system
+            gateway.envoyproxy.io/owning-gateway-name: envoy-internal
       toPorts:
         - ports:
             - { port: "8000", protocol: TCP }
