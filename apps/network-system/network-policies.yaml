@@ -46,7 +46,6 @@ spec:
         - ports:
             - { port: "10080", protocol: TCP }
             - { port: "10443", protocol: TCP }
-            - { port: "10443", protocol: UDP }
   egress:
     - toEndpoints:
         - matchLabels:

@@ -3,12 +3,12 @@
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: ClientTrafficPolicy
 metadata:
-  name: default-client-policy
+  name: envoy-external
 spec:
-  # Apply this policy to all Gateway resources in the namespace
-  targetSelectors:
+  targetRefs:
     - group: gateway.networking.k8s.io
       kind: Gateway
+      name: envoy-external
 
   # Visitors come in through Cloudflare, which always overwrites this header with their address.
   # The router only forwards connections from Cloudflare, so nobody outside can set it themselves.
@@ -22,12 +22,26 @@ spec:
   http2:
     onInvalidMessage: TerminateStream
 
-  # Enable HTTP/3 (QUIC) for faster connection establishment and
-  # improved performance on unreliable networks
-  http3: {}
+  # No HTTP/3: Cloudflare connects over TCP, and the router forwards nothing else.
+
+  # Cloudflare spreads visitors over few connections, each with up to 100 requests at once. Far more than
+  # the sites need, but low enough that holding connections open can't use up Envoy's memory.
+  connection:
+    connectionLimit:
+      value: 2000
 
   # Enable TCP keepalive to maintain persistent client connections
   tcpKeepalive: {}
+
+  # Clients that connect and then send slowly, or nothing at all, don't get to hold on to a connection.
+  timeout:
+    tcp:
+      tlsHandshakeTimeout: 10s
+    http:
+      requestHeadersReceivedTimeout: 10s
+      requestReceivedTimeout: 30s
+      #? Cloudflare keeps idle connections for 15 minutes. Closing them first makes requests fail now and then.
+      idleTimeout: 20m
 
   tls:
     # Enforce TLS 1.2 minimum - TLS 1.0/1.1 are deprecated and insecure
