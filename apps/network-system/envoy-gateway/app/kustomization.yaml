@@ -9,6 +9,5 @@ resources:
   - ./external # -> DMZ, public access
   - ./internal # -> LAN and VPN only
 
-  - ./backend-traffic-policy.yaml
   - ./client-traffic-policy.yaml
   - ./https-redirect.http-route.yaml
