@@ -1,0 +1,18 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/fluxcd.controlplane.io/resourcesetinputprovider_v1.json
+#? Lists the open PRs. CI adds preview/ready once a commit's image is pushed, and removes it while the
+#? next one builds. Without the label a new PR is ignored, and an existing preview stays on its last commit.
+#? No token: the repo is public, and polling every 5 minutes stays well below the 60 requests/hour limit.
+apiVersion: fluxcd.controlplane.io/v1
+kind: ResourceSetInputProvider
+metadata:
+  name: blog
+  annotations:
+    fluxcd.controlplane.io/reconcileEvery: 5m
+spec:
+  type: GitHubPullRequest
+  url: https://github.com/mirceanton/mirceanton.com
+  filter:
+    limit: 20
+  skip:
+    labels: ["!preview/ready"]
