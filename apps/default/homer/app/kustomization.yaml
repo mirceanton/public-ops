@@ -7,9 +7,18 @@ resources:
   - ./helm-release.yaml
 
 configMapGenerator:
+  #? Only a starting point without links: the discovery job owns the content from then on.
   - name: homer-config
     files:
-      - config.yml=./files/config.yaml
+      - config.yml=./files/base.json
+    options:
+      annotations:
+        kustomize.toolkit.fluxcd.io/ssa: IfNotPresent
+        kustomize.toolkit.fluxcd.io/substitute: disabled
+  - name: homer-discovery
+    files:
+      - ./files/base.json
+      - ./files/discover.py
     options:
       annotations:
         kustomize.toolkit.fluxcd.io/substitute: disabled

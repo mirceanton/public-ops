@@ -122,6 +122,13 @@ spec:
           #? external-dns only manages the public Cloudflare zone, and the DMZ can't reach the router.
           #? A wildcard record on the router covers it, in mikrotik-terraform.
           external-dns.kubernetes.io/controller: none
+          homer.internal/enabled: "true"
+          homer.internal/name: Umami
+          homer.internal/description: Web Analytics
+          homer.internal/group: Admin
+          homer.internal/weight: "1"
+          homer.internal/icon: umami.svg
+          homer.internal/icon-dark: umami-light.svg
         hostnames: ["umami.internal.mirceanton.com"]
         parentRefs:
           - name: envoy-internal

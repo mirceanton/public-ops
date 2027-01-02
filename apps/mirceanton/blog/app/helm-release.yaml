@@ -87,6 +87,12 @@ spec:
           #? mirceanton.com and www are still Terraform-managed records pointing at GitHub Pages.
           #? Keep external-dns away from it until the DNS cutover is done in cloud-terraform.
           external-dns.kubernetes.io/controller: none
+          homer.internal/enabled: "true"
+          homer.internal/name: Blog
+          homer.internal/description: mirceanton.com
+          homer.internal/group: Public Sites
+          homer.internal/weight: "1"
+          homer.internal/icon: https://mirceanton.com/img/favicons/apple-touch-icon.png
         hostnames: ["mirceanton.com", "www.mirceanton.com"]
         parentRefs:
           - name: envoy-external

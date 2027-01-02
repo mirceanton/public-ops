@@ -19,6 +19,7 @@ spec:
         strategy: RollingUpdate
         annotations:
           reloader.stakater.com/auto: "true"
+        serviceAccount: { name: default }
 
         containers:
           app:
@@ -66,6 +67,44 @@ spec:
               capabilities: { drop: ["ALL"] }
               seccompProfile: { type: RuntimeDefault }
 
+      #? Lists the annotated HTTPRoutes and writes Homer's config (see files/discover.py). Separate from
+      #? the web server, so that one never holds a Kubernetes API token. Reloader restarts Homer on changes.
+      discovery:
+        type: cronjob
+        cronjob:
+          schedule: "*/5 * * * *"
+          concurrencyPolicy: Forbid
+          startingDeadlineSeconds: 120
+          successfulJobsHistory: 1
+          failedJobsHistory: 1
+          backoffLimit: 1
+          activeDeadlineSeconds: 60
+        serviceAccount: { identifier: discovery }
+        pod:
+          automountServiceAccountToken: true
+          restartPolicy: Never
+
+        containers:
+          app:
+            image:
+              repository: docker.io/library/python
+              tag: 3.14.11-alpine@sha256:9d944bbbe74e157fd2489f44c5217fdf29c5edde90a11f1a99626570ae0ce193
+            command: [python3, -I, -B, /discovery/discover.py]
+
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 64Mi
+
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              privileged: false
+              capabilities: { drop: ["ALL"] }
+              seccompProfile: { type: RuntimeDefault }
+
     defaultPodOptions:
       automountServiceAccountToken: false
       enableServiceLinks: false
@@ -76,6 +115,34 @@ spec:
         fsGroup: 1000
         fsGroupChangePolicy: OnRootMismatch
         seccompProfile: { type: RuntimeDefault }
+
+    serviceAccount:
+      discovery: { forceRename: homer-discovery }
+
+    rbac:
+      roles:
+        routes:
+          type: ClusterRole
+          rules:
+            - apiGroups: [gateway.networking.k8s.io]
+              resources: [httproutes]
+              verbs: [list]
+        config:
+          type: Role
+          rules:
+            - apiGroups: [""]
+              resources: [configmaps]
+              resourceNames: [homer-config]
+              verbs: [get, patch]
+      bindings:
+        routes:
+          type: ClusterRoleBinding
+          roleRef: { identifier: routes }
+          subjects: [{ identifier: discovery }]
+        config:
+          type: RoleBinding
+          roleRef: { identifier: config }
+          subjects: [{ identifier: discovery }]
 
     service:
       app:
@@ -99,7 +166,17 @@ spec:
       config:
         type: configMap
         name: homer-config
-        globalMounts:
-          - path: /www/assets/config.yml
-            subPath: config.yml
-            readOnly: true
+        advancedMounts:
+          homer:
+            app:
+              - path: /www/assets/config.yml
+                subPath: config.yml
+                readOnly: true
+      discovery:
+        type: configMap
+        name: homer-discovery
+        advancedMounts:
+          discovery:
+            app:
+              - path: /discovery
+                readOnly: true
