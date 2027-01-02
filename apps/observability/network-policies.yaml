@@ -28,6 +28,7 @@ spec:
             - { port: "53", protocol: TCP }
 ---
 # VictoriaMetrics discovers targets through the API and scrapes Homelab Wrapped.
+# The internal Envoy gateway reaches it too, limited to the UI and read API by its HTTPRoute.
 # Its service exposes 8428 as an alias, but the operator listens on pod port 8429.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -43,6 +44,9 @@ spec:
             monitoring.internal/role: grafana
         - matchLabels:
             monitoring.internal/role: victoria-metrics
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: network-system
+            gateway.envoyproxy.io/owning-gateway-name: envoy-internal
       toPorts:
         - ports:
             - { port: "8429", protocol: TCP }
@@ -79,7 +83,7 @@ spec:
         - ports:
             - { port: "9000", protocol: TCP }
 ---
-# Grafana is available through port-forward and to its operator for provisioning.
+# Grafana is available through the internal Envoy gateway and to its operator for provisioning.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -92,6 +96,9 @@ spec:
     - fromEndpoints:
         - matchLabels:
             app.kubernetes.io/name: grafana-operator
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: network-system
+            gateway.envoyproxy.io/owning-gateway-name: envoy-internal
       toPorts:
         - ports:
             - { port: "3000", protocol: TCP }

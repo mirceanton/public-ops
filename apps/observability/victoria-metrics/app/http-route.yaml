@@ -1,0 +1,41 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/gateway.networking.k8s.io/httproute_v1.json
+#! VictoriaMetrics has no login. Only route the UI and the read API it calls: a catch-all path would
+#! let anyone on the LAN write or delete metrics.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: victoria-metrics
+  annotations:
+    #? A wildcard record on the router covers it, in mikrotik-terraform.
+    external-dns.kubernetes.io/controller: none
+spec:
+  hostnames: ["victoriametrics.internal.mirceanton.com"]
+  parentRefs:
+    - name: envoy-internal
+      namespace: network-system
+      sectionName: https
+  rules:
+    - matches:
+        - path: { type: Exact, value: / }
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            path: { type: ReplaceFullPath, replaceFullPath: /vmui/ }
+            statusCode: 302
+    - matches:
+        - path: { type: PathPrefix, value: /vmui }
+        - path: { type: PathPrefix, value: /prometheus/vmui }
+        - path: { type: PathPrefix, value: /prometheus/prettify-query }
+      backendRefs:
+        - { name: vmsingle-victoria-metrics, port: 8428 }
+    - matches:
+        - path: { type: PathPrefix, value: /prometheus/api/v1/query }
+        - path: { type: PathPrefix, value: /prometheus/api/v1/query_range }
+        - path: { type: PathPrefix, value: /prometheus/api/v1/series }
+        - path: { type: PathPrefix, value: /prometheus/api/v1/labels }
+        - path: { type: PathPrefix, value: /prometheus/api/v1/label }
+        - path: { type: PathPrefix, value: /prometheus/api/v1/metadata }
+        - path: { type: PathPrefix, value: /prometheus/api/v1/status }
+      backendRefs:
+        - { name: vmsingle-victoria-metrics, port: 8428 }

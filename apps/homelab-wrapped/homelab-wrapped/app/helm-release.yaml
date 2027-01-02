@@ -189,7 +189,7 @@ spec:
 
     route:
       app:
-        #? NOT exposed yet. Test with: kubectl -n homelab-wrapped port-forward svc/homelab-wrapped-web 8080
+        #? NOT public yet, only on the internal gateway (below). Test with: kubectl -n homelab-wrapped port-forward svc/homelab-wrapped-web 8080
         #? and svc/homelab-wrapped-api 8000. Flip to true (and drop the external-dns opt-out) at launch.
         enabled: false
         annotations:
@@ -200,7 +200,7 @@ spec:
           - name: envoy-external
             namespace: network-system
             sectionName: https
-        rules:
+        rules: &route-rules
           - matches:
               - path: { type: PathPrefix, value: /s/ }
             backendRefs:
@@ -213,6 +213,17 @@ spec:
               - path: { type: PathPrefix, value: / }
             backendRefs:
               - { identifier: web, port: *web-port }
+
+      internal:
+        annotations:
+          #? A wildcard record on the router covers it, in mikrotik-terraform.
+          external-dns.kubernetes.io/controller: none
+        hostnames: ["wrapped.internal.mirceanton.com"]
+        parentRefs:
+          - name: envoy-internal
+            namespace: network-system
+            sectionName: https
+        rules: *route-rules
 
     persistence:
       tmp:

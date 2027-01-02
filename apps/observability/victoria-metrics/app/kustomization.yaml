@@ -4,3 +4,4 @@ kind: Kustomization
 
 resources:
   - ./vmsingle.yaml
+  - ./http-route.yaml
