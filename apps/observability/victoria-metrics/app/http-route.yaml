@@ -9,13 +9,13 @@ metadata:
   annotations:
     #? A wildcard record on the router covers it, in mikrotik-terraform.
     external-dns.kubernetes.io/controller: none
-    gethomepage.dev/enabled: "true"
-    gethomepage.dev/name: VictoriaMetrics
-    gethomepage.dev/description: Metrics
-    gethomepage.dev/group: Monitoring
-    gethomepage.dev/weight: "2"
-    gethomepage.dev/icon: victoriametrics.svg
-    gethomepage.dev/icon-dark: victoriametrics-light.svg
+    homer.internal/enabled: "true"
+    homer.internal/name: VictoriaMetrics
+    homer.internal/description: Metrics
+    homer.internal/group: Monitoring
+    homer.internal/weight: "2"
+    homer.internal/icon: victoriametrics.svg
+    homer.internal/icon-dark: victoriametrics-light.svg
 spec:
   hostnames: ["victoriametrics.internal.mirceanton.com"]
   parentRefs:

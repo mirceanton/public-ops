@@ -1,6 +1,6 @@
 """Builds Homer's config from annotated HTTPRoutes and stores it in a ConfigMap.
 
-A route shows up when it has `gethomepage.dev/enabled: "true"`. The other annotations, all optional:
+A route shows up when it has `homer.internal/enabled: "true"`. The other annotations, all optional:
   name         card title (default: the route's name)
   description  text under the title
   group        group to list it in (default: Other); base.json sets the order and icons of the known ones
@@ -9,7 +9,6 @@ A route shows up when it has `gethomepage.dev/enabled: "true"`. The other annota
   weight       position in the group, lowest first (default: 0)
   href         link to open (default: https:// plus the route's first hostname)
 
-The prefix is Homepage's, so it can replace Homer without touching the apps.
 Any failure exits before the write, so Homer keeps its last good config.
 """
 
@@ -20,7 +19,7 @@ import sys
 import urllib.request
 from pathlib import Path
 
-PREFIX = "gethomepage.dev/"
+PREFIX = "homer.internal/"
 ICONS = "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/"
 SERVICE_ACCOUNT = Path("/var/run/secrets/kubernetes.io/serviceaccount")
 BASE = Path(__file__).with_name("base.json")
