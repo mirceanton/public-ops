@@ -87,6 +87,12 @@ spec:
           #? links.mirceanton.com is still a Terraform-managed CNAME to GitHub Pages.
           #? Keep external-dns away from it until the DNS cutover is done in cloud-terraform.
           external-dns.kubernetes.io/controller: none
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: Links
+          gethomepage.dev/description: links.mirceanton.com
+          gethomepage.dev/group: Public Sites
+          gethomepage.dev/weight: "2"
+          gethomepage.dev/icon: https://links.mirceanton.com/images/apple-touch-icon.png
         hostnames: ["links.mirceanton.com"]
         parentRefs:
           - name: envoy-external

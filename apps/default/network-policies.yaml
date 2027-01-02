@@ -29,3 +29,17 @@ spec:
       toPorts:
         - ports:
             - { port: "8080", protocol: TCP }
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/cilium.io/ciliumnetworkpolicy_v2.json
+#? Homer's discovery job: reads routes and writes the config through the API server, by IP. No DNS, no internet.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: homer-discovery
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: homer
+      app.kubernetes.io/controller: discovery
+  egress:
+    - toEntities: [kube-apiserver]

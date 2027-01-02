@@ -7,6 +7,12 @@ metadata:
   annotations:
     #? A wildcard record on the router covers it, in mikrotik-terraform.
     external-dns.kubernetes.io/controller: none
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/name: Grafana
+    gethomepage.dev/description: Dashboards
+    gethomepage.dev/group: Monitoring
+    gethomepage.dev/weight: "1"
+    gethomepage.dev/icon: grafana.svg
 spec:
   hostnames: ["grafana.internal.mirceanton.com"]
   parentRefs:

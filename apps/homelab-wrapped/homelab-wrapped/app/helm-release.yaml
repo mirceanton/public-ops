@@ -218,6 +218,12 @@ spec:
         annotations:
           #? A wildcard record on the router covers it, in mikrotik-terraform.
           external-dns.kubernetes.io/controller: none
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: Homelab Wrapped
+          gethomepage.dev/description: Internal Preview
+          gethomepage.dev/group: Admin
+          gethomepage.dev/weight: "2"
+          gethomepage.dev/icon: "data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3CclipPath%20id=%22a%22%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2214%22/%3E%3C/clipPath%3E%3Cg%20clip-path=%22url(%23a)%22%3E%3Cpath%20fill=%22%2317092b%22%20d=%22M0%200h64v64H0z%22/%3E%3Ccircle%20cx=%2246%22%20cy=%2216%22%20r=%2223%22%20fill=%22%23ea2a7f%22/%3E%3Ccircle%20cx=%2220%22%20cy=%2254%22%20r=%2219%22%20fill=%22%23d6ff3a%22/%3E%3C/g%3E%3C/svg%3E"
         hostnames: ["wrapped.internal.mirceanton.com"]
         parentRefs:
           - name: envoy-internal
