@@ -5,6 +5,6 @@ kind: Kustomization
 resources:
   - ./external-secret.yaml
   - ./postgres.yaml
-  - ./dragonfly.yaml
+  - ./dragonfly.helm-release.yaml
   - ./oci-repository.yaml
   - ./helm-release.yaml
