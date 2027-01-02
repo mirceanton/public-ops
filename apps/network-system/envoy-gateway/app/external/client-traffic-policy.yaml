@@ -11,8 +11,7 @@ spec:
       name: envoy-external
 
   # Visitors come in through Cloudflare, which always overwrites this header with their address.
-  # The router only forwards connections from Cloudflare, so nobody outside can set it themselves.
-  # Without the header (e.g. over the VPN), the address of the connection is used.
+  # Only Cloudflare can connect (see clientValidation below), so nobody can set it themselves.
   clientIPDetection:
     customHeader:
       name: CF-Connecting-IP
@@ -49,3 +48,10 @@ spec:
     # Advertise supported protocols during TLS handshake (ALPN)
     # h2 = HTTP/2, http/1.1 = fallback for older clients
     alpnProtocols: [h2, http/1.1]
+    # Only our own Cloudflare zone gets in: it connects with a certificate from this CA (Authenticated Origin
+    # Pulls). Cloudflare's addresses alone prove nothing, as all of its customers share them.
+    #! Direct connections fail too, from the LAN and VPN included. Test through Cloudflare, or port-forward to the app.
+    clientValidation:
+      caCertificateRefs:
+        - kind: Secret
+          name: cloudflare-origin-pull-ca

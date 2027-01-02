@@ -26,3 +26,7 @@ spec:
 
     #? needed for the TLS certs
     - name: cert-manager-issuers
+
+    #? needed for the CA of Cloudflare's client certificate
+    - name: external-secrets-operator-cluster-secret-store
+      namespace: security-system
