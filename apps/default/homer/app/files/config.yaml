@@ -6,8 +6,8 @@ footer: false
 columns: "3"
 connectivityCheck: true
 
-#? Logos are bundled in files/logos: the pod has no internet access to fetch them. They come from
-#? homarr-labs/dashboard-icons, except mirceanton.webp (the sites' own icon) and homelab-wrapped.svg (drawn for here).
+#? Logos are public URLs, loaded by the visitor's browser, so the pod still needs no internet access.
+#? Homelab Wrapped has no published logo, so a tiny one is inlined.
 services:
   - name: "Public Sites"
     icon: "fas fa-globe"
@@ -16,13 +16,13 @@ services:
         subtitle: "mirceanton.com"
         url: "https://mirceanton.com"
         target: "_blank"
-        logo: "assets/logos/mirceanton.webp"
+        logo: "https://mirceanton.com/img/favicons/apple-touch-icon.png"
 
       - name: "Links"
         subtitle: "links.mirceanton.com"
         url: "https://links.mirceanton.com"
         target: "_blank"
-        logo: "assets/logos/mirceanton.webp"
+        logo: "https://links.mirceanton.com/images/apple-touch-icon.png"
 
   - name: "Admin"
     icon: "fas fa-server"
@@ -32,14 +32,14 @@ services:
         url: "https://umami.internal.mirceanton.com"
         target: "_blank"
         logo:
-          light: "assets/logos/umami.svg"
-          dark: "assets/logos/umami-light.svg"
+          light: "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/umami.svg"
+          dark: "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/umami-light.svg"
 
       - name: "Homelab Wrapped"
         subtitle: "Internal Preview"
         url: "https://wrapped.internal.mirceanton.com"
         target: "_blank"
-        logo: "assets/logos/homelab-wrapped.svg"
+        logo: "data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3CclipPath%20id=%22a%22%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2214%22/%3E%3C/clipPath%3E%3Cg%20clip-path=%22url(%23a)%22%3E%3Cpath%20fill=%22%2317092b%22%20d=%22M0%200h64v64H0z%22/%3E%3Ccircle%20cx=%2246%22%20cy=%2216%22%20r=%2223%22%20fill=%22%23ea2a7f%22/%3E%3Ccircle%20cx=%2220%22%20cy=%2254%22%20r=%2219%22%20fill=%22%23d6ff3a%22/%3E%3C/g%3E%3C/svg%3E"
 
   - name: "Monitoring"
     icon: "fas fa-chart-line"
@@ -48,19 +48,19 @@ services:
         subtitle: "Dashboards"
         url: "https://grafana.internal.mirceanton.com"
         target: "_blank"
-        logo: "assets/logos/grafana.svg"
+        logo: "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/grafana.svg"
 
       - name: "VictoriaMetrics"
         subtitle: "Metrics"
         url: "https://victoriametrics.internal.mirceanton.com"
         target: "_blank"
         logo:
-          light: "assets/logos/victoriametrics.svg"
-          dark: "assets/logos/victoriametrics-light.svg"
+          light: "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/victoriametrics.svg"
+          dark: "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/victoriametrics-light.svg"
 
       #? Not deployed yet: the alerting setup comes in its own PR and serves it at this address.
       - name: "Alertmanager"
         subtitle: "Alerting"
         url: "https://alertmanager.internal.mirceanton.com"
         target: "_blank"
-        logo: "assets/logos/alertmanager.svg"
+        logo: "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/alertmanager.svg"

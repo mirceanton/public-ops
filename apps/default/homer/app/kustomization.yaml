@@ -13,20 +13,6 @@ configMapGenerator:
     options:
       annotations:
         kustomize.toolkit.fluxcd.io/substitute: disabled
-  - name: homer-logos
-    #! No .png, .jpg or .gif here: Flux leaves them out of Git sources by default, which breaks the build.
-    files:
-      - ./files/logos/alertmanager.svg
-      - ./files/logos/grafana.svg
-      - ./files/logos/homelab-wrapped.svg
-      - ./files/logos/mirceanton.webp
-      - ./files/logos/umami-light.svg
-      - ./files/logos/umami.svg
-      - ./files/logos/victoriametrics-light.svg
-      - ./files/logos/victoriametrics.svg
-    options:
-      annotations:
-        kustomize.toolkit.fluxcd.io/substitute: disabled
 
 generatorOptions:
   disableNameSuffixHash: true
