@@ -3,18 +3,18 @@
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
-  name: tianji
+  name: umami
 spec:
   interval: 30m
   chartRef:
     kind: OCIRepository
-    name: tianji
+    name: umami
 
   values:
     global: { createDefaultServiceAccount: false }
 
     controllers:
-      tianji:
+      umami:
         replicas: 1
         strategy: RollingUpdate
         annotations:
@@ -23,42 +23,25 @@ spec:
         containers:
           app:
             image:
-              repository: docker.io/moonrailgun/tianji
-              tag: 2.2.13@sha256:618235e7042449b5cc597c6a22935fbcdab8cc492cd2e6e52fcbce2bb44eb82f
-
-            #? Upstream CMD also starts `tianji-reporter`, which phones a hard-coded workspace
-            #? on the server itself, and applies ClickHouse migrations we don't use.
-            #? Run only the Prisma migrations and the server.
-            command: ["/bin/sh", "-c"]
-            args:
-              - >-
-                cd /app/tianji/src/server &&
-                ./node_modules/.bin/prisma migrate deploy &&
-                exec node ./dist/src/server/main.js
+              repository: ghcr.io/umami-software/umami
+              tag: 3.6.0@sha256:6c97d5c762d554d881027383a507fe1de3817be51d918b8247beac4ad64c6eb6
 
             env:
-              NODE_ENV: production
-              PORT: "12345"
-              PUBLIC_URL: https://analytics.mirceanton.com
-              ALLOW_REGISTER: "false"
-              ALLOW_OPENAPI: "false"
-              AUTH_USE_SECURE_COOKIES: "true"
-              DISABLE_ANONYMOUS_TELEMETRY: "true"
-              #? Tianji stores the whole header as the address, so it can't be X-Forwarded-For,
-              #? which is a list.
               CLIENT_IP_HEADER: cf-connecting-ip
-              REDIS_URL: redis://tianji-dragonfly:6379
+              #? No internet access, so neither of these could work anyway
+              DISABLE_TELEMETRY: "1"
+              DISABLE_UPDATES: "1"
               DATABASE_URL:
                 valueFrom:
                   secretKeyRef:
-                    name: tianji-postgres-app
+                    name: umami-postgres-app
                     key: uri
-              #? Prisma CLI / Chromium want a writable home and cache dir
+              #? The Prisma CLI runs the migrations at startup and wants a writable home
               HOME: /tmp
               CHECKPOINT_DISABLE: "1"
             envFrom:
               - secretRef:
-                  name: tianji-secret
+                  name: umami-secret
 
             probes:
               liveness: &probe
@@ -66,8 +49,8 @@ spec:
                 custom: true
                 spec:
                   httpGet:
-                    path: /health
-                    port: &port 12345
+                    path: /api/heartbeat
+                    port: &port 3000
                   periodSeconds: 15
                   timeoutSeconds: 5
                   failureThreshold: 3
@@ -77,7 +60,7 @@ spec:
                 custom: true
                 spec:
                   httpGet:
-                    path: /health
+                    path: /api/heartbeat
                     port: *port
                   periodSeconds: 5
                   failureThreshold: 60
@@ -87,7 +70,7 @@ spec:
                 cpu: 50m
                 memory: 256Mi
               limits:
-                memory: 1Gi
+                memory: 768Mi
 
             securityContext:
               allowPrivilegeEscalation: false
@@ -101,21 +84,23 @@ spec:
       enableServiceLinks: false
       securityContext:
         runAsNonRoot: true
-        runAsUser: 1000 #? `node` user in the node:alpine base image
-        runAsGroup: 1000
-        fsGroup: 1000
+        runAsUser: 1001 #? `nextjs` user in the image
+        runAsGroup: 1001
+        fsGroup: 1001
         fsGroupChangePolicy: OnRootMismatch
         seccompProfile: { type: RuntimeDefault }
 
     service:
       app:
-        controller: tianji
+        controller: umami
         ports:
           http:
             port: *port
 
     route:
-      app:
+      #! Public: only what the tracker needs. Never add a catch-all path here: the dashboard and the
+      #! rest of the API (which has had unauthenticated SQL injections) stay on the internal gateway.
+      tracking:
         annotations:
           #? The gateway's external-dns target is still the private LB IP.
           #? Enable DNS for this route together with the other sites at cutover.
@@ -125,6 +110,28 @@ spec:
           - name: envoy-external
             namespace: network-system
             sectionName: https
+        rules:
+          - matches:
+              - path: { type: Exact, value: /script.js }
+              - path: { type: Exact, value: /api/send }
+            backendRefs:
+              - { identifier: app, port: *port }
+
+      dashboard:
+        annotations:
+          #? external-dns only manages the public Cloudflare zone, and the DMZ can't reach the router.
+          #? A wildcard record on the router covers it, in mikrotik-terraform.
+          external-dns.kubernetes.io/controller: none
+        hostnames: ["umami.internal.mirceanton.com"]
+        parentRefs:
+          - name: envoy-internal
+            namespace: network-system
+            sectionName: https
+        rules:
+          - matches:
+              - path: { type: PathPrefix, value: / }
+            backendRefs:
+              - { identifier: app, port: *port }
 
     persistence:
       tmp:
