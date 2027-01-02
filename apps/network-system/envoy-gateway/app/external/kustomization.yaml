@@ -10,3 +10,22 @@ resources:
   - ./external-secret.yaml
   - ./gateway-class.yaml
   - ./gateway.yaml
+
+# Shown by the responseOverride in the BackendTrafficPolicy.
+#! Envoy reads these pages as format strings: write a literal percent sign twice, in the CSS too.
+configMapGenerator:
+  - name: envoy-external-error-429
+    files:
+      - response.body=./error-pages/429.html
+  - name: envoy-external-error-500
+    files:
+      - response.body=./error-pages/500.html
+  - name: envoy-external-error-503
+    files:
+      - response.body=./error-pages/503.html
+
+generatorOptions:
+  #? kustomize doesn't know about the references in the BackendTrafficPolicy, so it can't add the hash there.
+  disableNameSuffixHash: true
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled

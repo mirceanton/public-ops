@@ -57,3 +57,41 @@ spec:
         - clientSelectors:
             - path: { type: PathPrefix, value: /api/send }
           limit: { requests: 1200, unit: Minute }
+
+  # Friendlier pages for errors from Envoy itself. Errors from the apps are passed on as they are.
+  # No 502 or 504: Cloudflare replaces those with its own page.
+  responseOverride:
+    # Over a rate limit above
+    - source: Local
+      match:
+        statusCodes:
+          - { type: Value, value: 429 }
+      response:
+        contentType: text/html; charset=utf-8
+        #? The override drops the Retry-After that Envoy calculates. The limits are all per minute.
+        header:
+          set:
+            - { name: Retry-After, value: "60" }
+        body:
+          type: ValueRef
+          valueRef: { group: "", kind: ConfigMap, name: envoy-external-error-429 }
+    # Broken route, such as one with a missing backend
+    - source: Local
+      match:
+        statusCodes:
+          - { type: Value, value: 500 }
+      response:
+        contentType: text/html; charset=utf-8
+        body:
+          type: ValueRef
+          valueRef: { group: "", kind: ConfigMap, name: envoy-external-error-500 }
+    # App is down or unreachable
+    - source: Local
+      match:
+        statusCodes:
+          - { type: Value, value: 503 }
+      response:
+        contentType: text/html; charset=utf-8
+        body:
+          type: ValueRef
+          valueRef: { group: "", kind: ConfigMap, name: envoy-external-error-503 }
