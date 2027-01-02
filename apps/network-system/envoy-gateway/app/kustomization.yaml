@@ -7,6 +7,7 @@ resources:
   - ./oci-repository.yaml
 
   - ./external # -> DMZ, public access
+  - ./internal # -> LAN and VPN only
 
   - ./backend-traffic-policy.yaml
   - ./client-traffic-policy.yaml

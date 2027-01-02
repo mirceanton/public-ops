@@ -29,7 +29,7 @@ spec:
             - { port: "53", protocol: TCP }
 ---
 # yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/cilium.io/ciliumnetworkpolicy_v2.json
-#? Envoy proxies: the only internet-facing pods. Ingress from outside the cluster on the
+#? External Envoy proxies: the only internet-facing pods. Ingress from outside the cluster on the
 #? listener ports; egress only to the Envoy Gateway controller (xDS) and backend apps.
 #? No API server, no internet. Add each new backend namespace to the egress list.
 apiVersion: cilium.io/v2
@@ -57,6 +57,42 @@ spec:
     - toEndpoints:
         - matchExpressions:
             - { key: k8s:io.kubernetes.pod.namespace, operator: In, values: [mirceanton, analytics, homelab-wrapped] }
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/cilium.io/ciliumnetworkpolicy_v2.json
+#? Internal Envoy proxies: admin interfaces. Only private addresses (LAN, VPN) get in, so a stray
+#? port-forward still wouldn't expose them. Needs externalTrafficPolicy: Local to see the real source.
+#? Add each new backend namespace to the egress list.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: envoy-internal
+spec:
+  endpointSelector:
+    matchLabels:
+      gateway.envoyproxy.io/owning-gateway-name: envoy-internal
+  ingress:
+    - fromCIDR: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16]
+      toPorts:
+        - ports:
+            - { port: "10080", protocol: TCP }
+            - { port: "10443", protocol: TCP }
+            - { port: "10443", protocol: UDP }
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - { port: "10080", protocol: TCP }
+            - { port: "10443", protocol: TCP }
+            - { port: "10443", protocol: UDP }
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            control-plane: envoy-gateway
+      toPorts:
+        - ports:
+            - { port: "18000", protocol: TCP }
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: analytics
 ---
 # yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/cilium.io/ciliumnetworkpolicy_v2.json
 #? Envoy Gateway controller: serves xDS to the proxies and a webhook to the API server.

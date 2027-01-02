@@ -1,0 +1,16 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/cert-manager.io/certificate_v1.json
+#? The wildcard only covers one level: a.internal.mirceanton.com, but not a.b.internal.mirceanton.com.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: internal
+spec:
+  secretName: internal-tls
+  issuerRef:
+    name: letsencrypt-production
+    kind: ClusterIssuer
+  commonName: internal.mirceanton.com
+  dnsNames:
+    - internal.mirceanton.com
+    - "*.internal.mirceanton.com"

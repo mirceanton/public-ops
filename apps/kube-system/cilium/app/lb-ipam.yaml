@@ -19,3 +19,4 @@ metadata:
 spec:
   blocks:
     - cidr: 172.16.30.15/32 # envoy-external
+    - cidr: 172.16.30.16/32 # envoy-internal

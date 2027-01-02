@@ -3,7 +3,7 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: tianji
+  name: umami
 spec:
   interval: 10m
   prune: true
@@ -11,7 +11,7 @@ spec:
   timeout: 10m
   targetNamespace: analytics
 
-  path: ./apps/analytics/tianji/app
+  path: ./apps/analytics/umami/app
   sourceRef:
     kind: GitRepository
     name: flux-system
@@ -22,8 +22,6 @@ spec:
 
   dependsOn:
     - name: cloudnative-pg-operator
-      namespace: database-system
-    - name: dragonfly-operator
       namespace: database-system
     - name: local-path-provisioner
       namespace: storage-system

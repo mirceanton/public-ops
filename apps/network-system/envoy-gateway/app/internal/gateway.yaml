@@ -1,0 +1,29 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/gateway.networking.k8s.io/gateway_v1.json
+#! Never port-forward to this one. The network policy also drops anything that isn't a private address.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: envoy-internal
+spec:
+  gatewayClassName: envoy-internal
+
+  infrastructure:
+    annotations:
+      lbipam.cilium.io/ips: 172.16.30.16
+
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces: { from: Same } #? same namespace only, for https redirect
+    - name: https
+      protocol: HTTPS
+      port: 443
+      allowedRoutes:
+        namespaces: { from: All } #? allow all namespaces for https
+      tls:
+        certificateRefs:
+          - kind: Secret
+            name: internal-tls

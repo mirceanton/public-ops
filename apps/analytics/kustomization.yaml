@@ -7,4 +7,4 @@ namespace: analytics
 resources:
   - ./namespace.yaml
   - ./network-policies.yaml
-  - ./tianji
+  - ./umami
