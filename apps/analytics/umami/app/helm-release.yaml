@@ -101,10 +101,6 @@ spec:
       #! Public: only what the tracker needs. Never add a catch-all path here: the dashboard and the
       #! rest of the API (which has had unauthenticated SQL injections) stay on the internal gateway.
       tracking:
-        annotations:
-          #? The gateway's external-dns target is still the private LB IP.
-          #? Enable DNS for this route together with the other sites at cutover.
-          external-dns.kubernetes.io/controller: none
         hostnames: ["analytics.mirceanton.com"]
         parentRefs:
           - name: envoy-external
