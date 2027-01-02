@@ -1,0 +1,39 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+#? State of Kubernetes objects, for the alert rules in ../../vmalert. Only what the rules use is exposed:
+#? VictoriaMetrics is small and keeps metrics for 2 years. A new rule may need its metric added here.
+#? Scraped through ../../victoria-metrics/app/pod-scrapes.yaml.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kube-state-metrics
+spec:
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: kube-state-metrics
+  install:
+    remediation: { retries: -1 }
+  upgrade:
+    remediation: { retries: 3 }
+  values:
+    fullnameOverride: kube-state-metrics
+    collectors: [daemonsets, deployments, jobs, nodes, persistentvolumeclaims, pods, statefulsets]
+    metricAllowlist:
+      - kube_daemonset_status_desired_number_scheduled
+      - kube_daemonset_status_number_available
+      - kube_deployment_spec_replicas
+      - kube_deployment_status_replicas_available
+      - kube_job_failed
+      - kube_node_status_condition
+      - kube_persistentvolumeclaim_resource_requests_storage_bytes
+      - kube_pod_container_status_last_terminated_reason
+      - kube_pod_container_status_restarts_total
+      - kube_pod_container_status_waiting_reason
+      - kube_pod_status_phase
+      - kube_pod_status_ready
+      - kube_statefulset_replicas
+      - kube_statefulset_status_replicas_ready
+    resources:
+      requests: { cpu: 10m, memory: 32Mi }
+      limits: { memory: 128Mi }

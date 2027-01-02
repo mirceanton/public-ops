@@ -59,8 +59,8 @@ spec:
             - { port: "5432", protocol: TCP }
 ---
 # yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/cilium.io/ciliumnetworkpolicy_v2.json
-#? Postgres instance + CNPG job pods: clients from Umami, status checks from the operator, the instance
-#? manager talks to the API server, and backups go to Cloudflare R2 over HTTPS.
+#? Postgres instance + CNPG job pods: clients from Umami, status checks from the operator, metrics for
+#? VictoriaMetrics, the instance manager talks to the API server, and backups go to Cloudflare R2 over HTTPS.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -84,6 +84,13 @@ spec:
       toPorts:
         - ports:
             - { port: "8000", protocol: TCP }
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: observability
+            monitoring.internal/role: victoria-metrics
+      toPorts:
+        - ports:
+            - { port: "9187", protocol: TCP }
   egress:
     - toEntities: [kube-apiserver]
     - toEntities: [world] #? FQDN policies need Cilium's DNS proxy, which this cluster doesn't use

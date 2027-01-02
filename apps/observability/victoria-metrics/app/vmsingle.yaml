@@ -7,7 +7,8 @@ spec:
   retentionPeriod: 2y
   ingestOnlyMode: false
   selectAllByDefault: true
-  scrapeInterval: 30s
+  #? For scrapes that don't set their own, mostly the monitoring pods themselves.
+  scrapeInterval: 60s
   podMetadata:
     labels:
       monitoring.internal/role: victoria-metrics
@@ -20,4 +21,4 @@ spec:
     memory.allowedPercent: "60"
   resources:
     requests: { cpu: 10m, memory: 64Mi }
-    limits: { memory: 256Mi }
+    limits: { memory: 512Mi }

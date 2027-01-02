@@ -31,7 +31,7 @@ spec:
       enabled: false #? would be on the same disk
 
     monitoring:
-      enablePodMonitor: false #? the network policies don't let VictoriaMetrics in
+      enablePodMonitor: false #? scraped by the VMPodScrape in observability, which keeps fewer metrics
 
     backup:
       bucket: public-ops-cnpg

@@ -27,7 +27,9 @@ spec:
             - { port: "53", protocol: UDP }
             - { port: "53", protocol: TCP }
 ---
-# VictoriaMetrics discovers targets through the API and scrapes Homelab Wrapped.
+# VictoriaMetrics discovers targets through the API and scrapes them: the pods in victoria-metrics/app/pod-scrapes.yaml,
+# Homelab Wrapped, and the monitoring pods (8435 is the operator's config reloader sidecar). vmalert queries it and
+# writes alert state back.
 # The internal Envoy gateway reaches it too, limited to the UI and read API by its HTTPRoute.
 # Its service exposes 8428 as an alias, but the operator listens on pod port 8429.
 apiVersion: cilium.io/v2
@@ -45,11 +47,19 @@ spec:
         - matchLabels:
             monitoring.internal/role: victoria-metrics
         - matchLabels:
+            monitoring.internal/role: vmalert
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: network-system
             gateway.envoyproxy.io/owning-gateway-name: envoy-internal
       toPorts:
         - ports:
             - { port: "8429", protocol: TCP }
+    - fromEndpoints:
+        - matchLabels:
+            monitoring.internal/role: victoria-metrics
+      toPorts:
+        - ports:
+            - { port: "8435", protocol: TCP }
   egress:
     - toEntities: [kube-apiserver]
     - toEndpoints:
@@ -58,6 +68,83 @@ spec:
       toPorts:
         - ports:
             - { port: "8429", protocol: TCP }
+            - { port: "8435", protocol: TCP }
+    - toEndpoints:
+        - matchLabels:
+            monitoring.internal/role: vmalert
+      toPorts:
+        - ports:
+            - { port: "8080", protocol: TCP }
+            - { port: "8435", protocol: TCP }
+    - toEndpoints:
+        - matchLabels:
+            monitoring.internal/role: alertmanager
+      toPorts:
+        - ports:
+            - { port: "9093", protocol: TCP }
+            - { port: "8435", protocol: TCP }
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: kube-state-metrics
+      toPorts:
+        - ports:
+            - { port: "8080", protocol: TCP }
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: prometheus-node-exporter
+      toPorts:
+        - ports:
+            - { port: "9100", protocol: TCP }
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: victoria-metrics-operator
+      toPorts:
+        - ports:
+            - { port: "8080", protocol: TCP }
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: flux-system
+            app.kubernetes.io/name: flux-operator
+      toPorts:
+        - ports:
+            - { port: "8080", protocol: TCP }
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: network-system
+            app.kubernetes.io/instance: cert-manager
+            app.kubernetes.io/component: controller
+      toPorts:
+        - ports:
+            - { port: "9402", protocol: TCP }
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: network-system
+            app.kubernetes.io/name: envoy
+            app.kubernetes.io/component: proxy
+      toPorts:
+        - ports:
+            - { port: "19001", protocol: TCP }
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: security-system
+            app.kubernetes.io/name: external-secrets
+      toPorts:
+        - ports:
+            - { port: "8080", protocol: TCP }
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: analytics
+            cnpg.io/cluster: umami-postgres
+      toPorts:
+        - ports:
+            - { port: "9187", protocol: TCP }
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: homelab-wrapped
+            app: homelab-wrapped-dragonfly
+      toPorts:
+        - ports:
+            - { port: "9999", protocol: TCP }
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: homelab-wrapped
@@ -129,3 +216,123 @@ spec:
       toPorts:
         - ports:
             - { port: "3000", protocol: TCP }
+---
+# vmalert evaluates the alert rules against VictoriaMetrics and hands alerts to Alertmanager.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: vmalert
+spec:
+  endpointSelector:
+    matchLabels:
+      monitoring.internal/role: vmalert
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            monitoring.internal/role: victoria-metrics
+      toPorts:
+        - ports:
+            - { port: "8080", protocol: TCP }
+            - { port: "8435", protocol: TCP }
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            monitoring.internal/role: victoria-metrics
+      toPorts:
+        - ports:
+            - { port: "8429", protocol: TCP }
+    - toEndpoints:
+        - matchLabels:
+            monitoring.internal/role: alertmanager
+      toPorts:
+        - ports:
+            - { port: "9093", protocol: TCP }
+---
+# Alertmanager takes alerts from vmalert and sends them to api.pushover.net. Its config reloader reads the config
+# through the API. The internal Envoy gateway gets in too, limited to reading by its HTTPRoute.
+# "world" because FQDN policies need Cilium's DNS proxy, which this cluster doesn't use.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: alertmanager
+spec:
+  endpointSelector:
+    matchLabels:
+      monitoring.internal/role: alertmanager
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            monitoring.internal/role: vmalert
+        - matchLabels:
+            monitoring.internal/role: victoria-metrics
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: network-system
+            gateway.envoyproxy.io/owning-gateway-name: envoy-internal
+      toPorts:
+        - ports:
+            - { port: "9093", protocol: TCP }
+    - fromEndpoints:
+        - matchLabels:
+            monitoring.internal/role: victoria-metrics
+      toPorts:
+        - ports:
+            - { port: "8435", protocol: TCP }
+  egress:
+    - toEntities: [kube-apiserver]
+    - toEntities: [world]
+      toPorts:
+        - ports:
+            - { port: "443", protocol: TCP }
+---
+# kube-state-metrics watches Kubernetes objects through the API.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kube-state-metrics
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: kube-state-metrics
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            monitoring.internal/role: victoria-metrics
+      toPorts:
+        - ports:
+            - { port: "8080", protocol: TCP }
+  egress:
+    - toEntities: [kube-apiserver]
+---
+# node-exporter reads the node's /proc, /sys and filesystems. It talks to nothing.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: node-exporter
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: prometheus-node-exporter
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            monitoring.internal/role: victoria-metrics
+      toPorts:
+        - ports:
+            - { port: "9100", protocol: TCP }
+---
+# VictoriaMetrics scrapes its operator, which counts the rules and scrapes it had to reject.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: victoria-metrics-operator-metrics
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: victoria-metrics-operator
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            monitoring.internal/role: victoria-metrics
+      toPorts:
+        - ports:
+            - { port: "8080", protocol: TCP }

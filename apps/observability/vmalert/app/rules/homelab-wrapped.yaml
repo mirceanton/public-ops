@@ -1,0 +1,79 @@
+---
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: homelab-wrapped
+spec:
+  groups:
+    - name: homelab-wrapped
+      rules:
+        #? Workers scale from zero, so no workers is fine as long as nothing is queued.
+        - alert: WrappedQueueStalled
+          expr: |-
+            max(wrapped_queue_depth) > 0
+            unless on ()
+            sum(increase(wrapped_jobs_total[15m])) > 0
+          for: 15m
+          labels:
+            severity: warning
+            namespace: homelab-wrapped
+          annotations:
+            summary: "Homelab Wrapped isn't working through its queue"
+            description: "{{ $value }} jobs are waiting and no worker has finished one in 15 minutes."
+
+        - alert: WrappedRenderQueueStalled
+          expr: |-
+            max(wrapped_render_queue_depth) > 0
+            unless on ()
+            sum(increase(wrapped_renders_total[20m])) > 0
+          for: 20m
+          labels:
+            severity: warning
+            namespace: homelab-wrapped
+          annotations:
+            summary: "Homelab Wrapped isn't rendering videos"
+            description: "{{ $value }} renders are waiting and none has finished in 20 minutes."
+
+        #? MAX_QUEUE_DEPTH in the HelmRelease is 300.
+        - alert: WrappedQueueBacklog
+          expr: max(wrapped_queue_depth) > 150
+          for: 10m
+          labels:
+            severity: warning
+            namespace: homelab-wrapped
+          annotations:
+            summary: "Homelab Wrapped has a long queue"
+            description: "{{ $value }} jobs are waiting. New ones are turned away at 300."
+
+        #? delta() of the max, not the other way around: otherwise a new API pod looks like an increase from 0.
+        - alert: WrappedJobsGivenUp
+          expr: delta(max(wrapped_dead_letters)[1h:1m]) > 0
+          labels:
+            severity: warning
+            namespace: homelab-wrapped
+          annotations:
+            summary: "Homelab Wrapped gave up on jobs"
+            description: "{{ $value }} jobs or renders ran out of attempts in the last hour. They are in the wrapped:dead stream."
+
+        - alert: WrappedRequestsFailing
+          expr: 'sum(increase(wrapped_requests_total{result=~"rejected_5.."}[15m])) > 5'
+          for: 5m
+          labels:
+            severity: warning
+            namespace: homelab-wrapped
+          annotations:
+            summary: "Homelab Wrapped is turning people away"
+            description: "{{ $value | humanize }} requests failed in 15 minutes: the queue is full, or GitHub is down or rate limiting."
+
+        - alert: WrappedLLMFailing
+          expr: |-
+            sum(increase(wrapped_llm_calls_total{outcome="error"}[1h])) > 5
+            and
+            sum(increase(wrapped_llm_calls_total{outcome="error"}[1h])) / sum(increase(wrapped_llm_calls_total{outcome!="skipped"}[1h])) > 0.5
+          for: 15m
+          labels:
+            severity: warning
+            namespace: homelab-wrapped
+          annotations:
+            summary: "Homelab Wrapped can't reach its LLM"
+            description: "More than half of the calls failed in the last hour, so captions and emblems are missing."

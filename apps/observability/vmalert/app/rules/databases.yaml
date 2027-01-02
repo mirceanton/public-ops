@@ -1,0 +1,67 @@
+---
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: databases
+spec:
+  groups:
+    - name: databases
+      rules:
+        - alert: PostgresDown
+          expr: min by (namespace, pod) (cnpg_collector_up) == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Postgres {{ $labels.namespace }}/{{ $labels.pod }} is down"
+            description: "The pod runs, but its database doesn't answer."
+
+        - alert: PostgresConnectionsHigh
+          expr: |-
+            sum by (namespace, pod) (cnpg_backends_total)
+            / max by (namespace, pod) (cnpg_pg_settings_setting{name="max_connections"})
+            > 0.8
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Postgres {{ $labels.namespace }}/{{ $labels.pod }} is running out of connections"
+            description: "{{ $value | humanizePercentage }} are in use."
+
+        #? The metric is 0 until the first backup. Backups run every night at 04:00 UTC.
+        - alert: PostgresBackupMissing
+          expr: time() - max by (namespace, pod) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp) > 36 * 3600
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "Postgres {{ $labels.namespace }}/{{ $labels.pod }} has no recent backup"
+            description: "No backup to R2 has succeeded in the last 36 hours."
+
+        - alert: PostgresArchivingFailing
+          expr: |-
+            max by (namespace, pod) (cnpg_pg_stat_archiver_last_failed_time)
+              > max by (namespace, pod) (cnpg_pg_stat_archiver_last_archived_time)
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Postgres {{ $labels.namespace }}/{{ $labels.pod }} can't upload its changes"
+            description: "Changes since the last upload to R2 aren't backed up, and pile up on the node's disk until it works again."
+
+        - alert: DragonflyMemoryHigh
+          expr: max by (namespace, pod) (dragonfly_memory_used_bytes / dragonfly_memory_max_bytes) > 0.85
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Dragonfly {{ $labels.namespace }}/{{ $labels.pod }} is almost out of memory"
+            description: "{{ $value | humanizePercentage }} is used. At 100% it refuses writes, and no more jobs can be queued."
+
+        - alert: DragonflySnapshotFailed
+          expr: sum by (namespace, pod) (increase(dragonfly_failed_backups_total[2h])) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: "Dragonfly {{ $labels.namespace }}/{{ $labels.pod }} can't save its snapshot"
+            description: "The yearly totals of Homelab Wrapped only survive a restart through the hourly snapshot."

@@ -1,0 +1,27 @@
+---
+#? Evaluates every VMRule in the cluster (./rules).
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMAlert
+metadata:
+  name: vmalert
+spec:
+  replicaCount: 1
+  selectAllByDefault: true
+  evaluationInterval: 60s
+  useStrictSecurity: true
+  podMetadata:
+    labels:
+      monitoring.internal/role: vmalert
+  datasource: { url: &vmsingle "http://vmsingle-victoria-metrics.observability.svc.cluster.local:8428" }
+  #? Alert state is kept in VictoriaMetrics, so a restart doesn't reset how long something has been pending.
+  remoteWrite: { url: *vmsingle }
+  remoteRead: { url: *vmsingle }
+  notifiers:
+    - url: http://vmalertmanager-alertmanager.observability.svc.cluster.local:9093
+  #? The "Source" link of an alert opens its query in VictoriaMetrics.
+  extraArgs:
+    external.url: https://victoriametrics.internal.mirceanton.com
+    external.alert.source: "vmui/#/?g0.expr={{ .Expr | queryEscape }}"
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { memory: 128Mi }

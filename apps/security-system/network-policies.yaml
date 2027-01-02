@@ -30,6 +30,7 @@ spec:
 ---
 # yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/cilium.io/ciliumnetworkpolicy_v2.json
 #? external-secrets controller: reads from 1Password Connect, writes Secrets via the API server.
+#? Scraped by VictoriaMetrics.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -38,6 +39,14 @@ spec:
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: external-secrets
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: observability
+            monitoring.internal/role: victoria-metrics
+      toPorts:
+        - ports:
+            - { port: "8080", protocol: TCP }
   egress:
     - toEntities: [kube-apiserver]
     - toEndpoints:

@@ -1,0 +1,33 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/gateway.networking.k8s.io/httproute_v1.json
+#! Alertmanager has no login. Only GET is routed, so the UI is read-only: otherwise anyone on the LAN or VPN
+#! could silence alerts or send fake ones. /metrics and /debug (memory dumps, with the Pushover token) stay out too.
+#? To silence something: kubectl -n observability port-forward svc/vmalertmanager-alertmanager 9093
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: alertmanager
+  annotations:
+    #? A wildcard record on the router covers it, in mikrotik-terraform.
+    external-dns.kubernetes.io/controller: none
+    #? Lists it on the Homer dashboard.
+    homer.internal/enabled: "true"
+    homer.internal/name: Alertmanager
+    homer.internal/description: Alerting
+    homer.internal/group: Monitoring
+    homer.internal/weight: "3"
+    homer.internal/icon: alertmanager.svg
+spec:
+  hostnames: ["alertmanager.internal.mirceanton.com"]
+  parentRefs:
+    - name: envoy-internal
+      namespace: network-system
+      sectionName: https
+  rules:
+    - matches:
+        - { method: GET, path: { type: Exact, value: / } }
+        - { method: GET, path: { type: Exact, value: /favicon.ico } }
+        - { method: GET, path: { type: PathPrefix, value: /assets } }
+        - { method: GET, path: { type: PathPrefix, value: /api/v2 } }
+      backendRefs:
+        - { name: vmalertmanager-alertmanager, port: 9093 }

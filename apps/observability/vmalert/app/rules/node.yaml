@@ -1,0 +1,35 @@
+---
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: node
+spec:
+  groups:
+    - name: node
+      rules:
+        - alert: NodeNotReady
+          expr: 'max by (node) (kube_node_status_condition{condition="Ready", status="true"}) == 0'
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Node {{ $labels.node }} is not ready"
+            description: "The kubelet stopped reporting, or reports a problem."
+
+        - alert: NodeUnderPressure
+          expr: 'max by (node, condition) (kube_node_status_condition{condition=~"DiskPressure|MemoryPressure|PIDPressure", status="true"}) > 0'
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Node {{ $labels.node }} has {{ $labels.condition }}"
+            description: "The kubelet is evicting pods and there is no other node to run them."
+
+        - alert: NodeMemoryLow
+          expr: max by (node) (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) < 0.1
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Node {{ $labels.node }} is low on memory"
+            description: "Only {{ $value | humanizePercentage }} is available."
