@@ -23,9 +23,11 @@ spec:
   dependsOn:
     - name: cloudnative-pg-operator
       namespace: database-system
+    - name: cloudnative-pg-plugins
+      namespace: database-system
     - name: local-path-provisioner
       namespace: storage-system
-    - name: external-secrets-operator
+    - name: external-secrets-operator-cluster-secret-store
       namespace: security-system
     - name: envoy-gateway
       namespace: network-system

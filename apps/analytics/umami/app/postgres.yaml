@@ -1,7 +1,6 @@
 ---
 # yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/postgresql.cnpg.io/cluster_v1.json
-#? Single-instance Postgres on local-path storage. Fresh initdb, no backups yet:
-#? the home Garage object store isn't reachable from the DMZ.
+#? Single-instance Postgres on local-path storage, so the backups in postgres-backup.yaml are the only copy.
 #? CNPG writes the app credentials (incl. `uri`) to the `umami-postgres-app` Secret.
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
@@ -31,3 +30,11 @@ spec:
       memory: 128Mi
     limits:
       memory: 512Mi
+
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: umami-postgres
+        #! A restored or major-upgraded cluster is a new database system: give it a new folder here.
+        serverName: umami-postgres-19

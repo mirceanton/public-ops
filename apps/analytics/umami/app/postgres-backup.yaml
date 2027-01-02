@@ -1,0 +1,87 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/external-secrets.io/externalsecret_v1.json
+#? Credentials for the R2 bucket public-ops-cnpg only. cloud-terraform replaces them every 30 days and the
+#? old ones stop working right away, hence the short interval. Uploads that fail in between are retried,
+#? and the running database picks the new ones up by itself.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: &name umami-postgres-backup
+spec:
+  refreshInterval: 5m
+
+  secretStoreRef:
+    name: onepassword
+    kind: ClusterSecretStore
+
+  target:
+    name: *name
+    creationPolicy: Owner
+
+  data:
+    - secretKey: ACCESS_KEY_ID
+      remoteRef:
+        key: CNPG Backups - R2
+        property: access_key_id
+    - secretKey: ACCESS_SECRET_KEY
+      remoteRef:
+        key: CNPG Backups - R2
+        property: secret_access_key
+    - secretKey: ENDPOINT_URL
+      remoteRef:
+        key: CNPG Backups - R2
+        property: endpoint
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/barmancloud.cnpg.io/objectstore_v1.json
+#? To restore: in postgres.yaml, replace bootstrap.initdb with a recovery from this store
+#? (https://cloudnative-pg.io/plugin-barman-cloud/docs/usage/#restoring-a-cluster), and change serverName.
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: umami-postgres
+spec:
+  retentionPolicy: 30d
+
+  configuration:
+    destinationPath: s3://public-ops-cnpg
+    s3Credentials:
+      accessKeyId: { name: umami-postgres-backup, key: ACCESS_KEY_ID }
+      secretAccessKey: { name: umami-postgres-backup, key: ACCESS_SECRET_KEY }
+    wal:
+      compression: gzip
+    data:
+      compression: gzip
+
+  instanceSidecarConfiguration:
+    env:
+      #? Not in `configuration`, as it contains the account ID. It never changes.
+      - name: AWS_ENDPOINT_URL
+        valueFrom:
+          secretKeyRef: { name: umami-postgres-backup, key: ENDPOINT_URL }
+      #? Newer AWS clients add checksums that not every S3-compatible store accepts.
+      - name: AWS_REQUEST_CHECKSUM_CALCULATION
+        value: when_required
+      - name: AWS_RESPONSE_CHECKSUM_VALIDATION
+        value: when_required
+    resources:
+      requests:
+        cpu: 10m
+        memory: 128Mi
+      limits:
+        memory: 512Mi
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/postgresql.cnpg.io/scheduledbackup_v1.json
+#? A full copy every night. In between, every change is archived within 5 minutes.
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: umami-postgres
+spec:
+  schedule: "0 0 4 * * *" #? the first field is seconds
+  immediate: true
+  backupOwnerReference: self
+  cluster:
+    name: umami-postgres
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
